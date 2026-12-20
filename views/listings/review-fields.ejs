@@ -1,0 +1,22 @@
+<fieldset class="mb-3" aria-describedby="review-rating-feedback">
+  <legend class="form-label fw-medium fs-6 mb-1">Rating</legend>
+  <% for (let rating = 1; rating <= 5; rating++) { %>
+    <input type="radio" class="btn-check" name="review[rating]" id="review-rating-<%= rating %>" value="<%= rating %>" autocomplete="off" required>
+    <label class="btn btn-outline-danger mb-1" for="review-rating-<%= rating %>">
+      <%= rating %> <i class="fa-solid fa-star" aria-hidden="true"></i><span class="visually-hidden"> out of 5 stars</span>
+    </label>
+  <% } %>
+  <div id="review-rating-feedback" class="invalid-feedback">Choose a rating from 1 to 5.</div>
+</fieldset>
+
+<div class="mb-3">
+  <label for="review-comment" class="form-label fw-medium mb-1">How was your experience?</label>
+  <textarea id="review-comment" name="review[comment]" class="form-control" rows="2" maxlength="500" aria-describedby="review-comment-feedback" required></textarea>
+  <div id="review-comment-feedback" class="invalid-feedback">Write a short review of up to 500 characters.</div>
+</div>
+
+<div class="mb-3">
+  <label for="review-photo" class="form-label fw-medium mb-1">Photo (optional)</label>
+  <input id="review-photo" type="file" name="review[photo]" class="form-control" accept="image/jpeg,image/png,image/webp" aria-describedby="review-photo-help">
+  <div id="review-photo-help" class="form-text">JPEG, PNG, or WebP up to 5 MB.</div>
+</div>

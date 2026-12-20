@@ -1,0 +1,262 @@
+<% const activeCategory = typeof category === "undefined" ? "all" : category; %>
+<header id="wlHeader" class="wl-header border-bottom bg-white sticky-top">
+  <div class="container-xl py-3 wl-header-inner">
+    <!-- Top Row -->
+    <div class="d-flex align-items-center justify-content-between gap-3 wl-top-row">
+      <%- include("./brand") %>
+
+      <!-- Center Category Tabs -->
+      <nav class="wl-tabs d-none d-md-flex align-items-center gap-4" id="wlCategoryTabs">
+        <a class="wl-tab text-decoration-none<%= activeCategory === 'all' ? ' active' : '' %>" data-tab="all" href="/listings">
+          <i class="fa-solid fa-map"></i>
+          <span>All</span>
+        </a>
+        <a class="wl-tab text-decoration-none<%= activeCategory === 'homes' ? ' active' : '' %>" data-tab="homes" href="/listings?category=homes">
+          <i class="fa-solid fa-house wl-tab-icon"></i>
+          <span>Homes</span>
+        </a>
+        <a class="wl-tab text-decoration-none<%= activeCategory === 'experiences' ? ' active' : '' %>" data-tab="experiences" href="/listings?category=experiences">
+          <i class="fa-solid fa-compass wl-tab-icon"></i>
+          <span>Experiences</span>
+        </a>
+        <a class="wl-tab text-decoration-none<%= activeCategory === 'services' ? ' active' : '' %>" data-tab="services" href="/listings?category=services">
+          <i class="fa-solid fa-bell-concierge wl-tab-icon"></i>
+          <span>Services</span>
+        </a>
+      </nav>
+
+      <!-- Right Actions + 3-Line Menu Dropdown -->
+      <div class="position-relative d-flex align-items-center gap-2">
+        <a
+          href="/listings/new?type=home"
+          id="wlBecomeHostBtn"
+          class="btn btn-light rounded-pill px-3 py-2 fw-medium small d-none d-sm-inline-block border-0"
+        >
+          Become a host
+        </a>
+
+        <button
+          type="button"
+          id="wlUserMenuBtn"
+          class="wl-user-pill d-flex align-items-center gap-2 border rounded-pill px-2 py-1 bg-white"
+          aria-expanded="false"
+          aria-label="User menu"
+        >
+          <i class="fa-solid fa-bars small ms-1"></i>
+          <span class="wl-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
+            <i class="fa-solid fa-user small"></i>
+          </span>
+        </button>
+
+        <!-- Dropdown Menu -->
+        <div id="wlUserDropdown" class="wl-dropdown shadow border rounded-4 bg-white py-2 d-none">
+          <a href="/listings?category=experiences" class="wl-dropdown-item d-md-none text-decoration-none">
+            <i class="fa-solid fa-compass"></i>
+            <span>Experiences</span>
+          </a>
+          <a href="/listings?category=services" class="wl-dropdown-item d-md-none text-decoration-none">
+            <i class="fa-solid fa-bell-concierge"></i>
+            <span>Services</span>
+          </a>
+          <button type="button" class="wl-dropdown-item">
+            <i class="fa-solid fa-globe"></i>
+            <span>Languages &amp; currency</span>
+          </button>
+          <button type="button" class="wl-dropdown-item">
+            <i class="fa-regular fa-circle-question"></i>
+            <span>Help Centre</span>
+          </button>
+          <hr class="my-2" />
+          <a href="/listings/new?type=home" id="wlMenuBecomeHost" class="wl-dropdown-item wl-dropdown-host text-decoration-none">
+            <div>
+              <div class="fw-semibold">Become a host</div>
+              <div class="small text-muted">It's easy to start hosting and earn extra income.</div>
+            </div>
+          </a>
+          <hr class="my-2" />
+          <button type="button" class="wl-dropdown-item">Refer a host</button>
+          <button type="button" class="wl-dropdown-item">Find a co-host</button>
+          <hr class="my-2" />
+          <button type="button" id="wlOpenAuthModal" class="wl-dropdown-item fw-semibold">
+            Log in or sign up
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Pill Bar -->
+    <form
+      id="wlSearchForm"
+      action="/listings"
+      method="GET"
+      class="wl-search-bar mx-auto mt-3 shadow-sm border rounded-pill bg-white d-flex align-items-center"
+    >
+      <% if (activeCategory !== "all") { %>
+        <input type="hidden" name="category" value="<%= activeCategory %>">
+      <% } %>
+      <!-- Where -->
+      <div class="wl-search-seg flex-grow-1 px-4 py-2 d-flex align-items-center gap-2">
+        <i class="fa-solid fa-house-chimney wl-compact-icon"></i>
+        <div class="w-100">
+          <label for="wl-where" id="wlWhereLabel" class="d-block small fw-semibold mb-0 wl-search-label">
+            Where
+          </label>
+          <input
+            id="wl-where"
+            type="text"
+            name="location"
+            class="wl-search-input"
+            placeholder="Search destinations"
+            data-top-placeholder="Search destinations"
+            data-compact-placeholder="Anywhere"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <span class="wl-divider"></span>
+
+      <!-- When (Dates) -->
+      <div class="wl-search-seg position-relative px-4 py-2 d-none d-sm-flex align-items-center" id="wlDateSeg">
+        <div class="w-100">
+          <label for="wl-when" id="wlWhenLabel" class="d-block small fw-semibold mb-0 wl-search-label">
+            When
+          </label>
+          <input
+            id="wl-when"
+            type="text"
+            name="dates"
+            class="wl-search-input"
+            placeholder="Add dates"
+            data-top-placeholder="Add dates"
+            data-compact-placeholder="Anytime"
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="wlDatePopover" class="wl-popover shadow border rounded-4 bg-white p-3 d-none">
+          <div class="row g-2">
+            <div class="col-6">
+              <label for="wlCheckIn" class="form-label small fw-semibold mb-1">Check-in</label>
+              <input id="wlCheckIn" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6">
+              <label for="wlCheckOut" class="form-label small fw-semibold mb-1">Check-out</label>
+              <input id="wlCheckOut" type="date" class="form-control form-control-sm" />
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+            <button type="button" id="wlClearDatesBtn" class="btn btn-link btn-sm text-dark p-0 text-decoration-none">
+              Clear
+            </button>
+            <button type="button" id="wlApplyDatesBtn" class="btn btn-dark btn-sm rounded-pill px-3">
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <span class="wl-divider d-none d-sm-block"></span>
+
+      <!-- Who (Guests) -->
+      <div class="wl-search-seg position-relative px-4 py-2 d-none d-lg-flex align-items-center" id="wlGuestSeg">
+        <div class="w-100">
+          <label for="wl-who" id="wlWhoLabel" class="d-block small fw-semibold mb-0 wl-search-label">
+            Who
+          </label>
+          <input
+            id="wl-who"
+            type="text"
+            name="guests"
+            class="wl-search-input"
+            placeholder="Add guests"
+            data-top-placeholder="Add guests"
+            data-compact-placeholder="Add guests"
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="wlGuestPopover" class="wl-popover wl-guest-popover shadow border rounded-4 bg-white p-3 d-none">
+          <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+            <div>
+              <div class="fw-semibold small">Adults</div>
+              <div class="text-muted" style="font-size: 0.78rem;">Ages 13 or above</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="wl-qty-btn" data-guest-type="adults" data-delta="-1" aria-label="Decrease adults">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <span id="wlAdultsCount" class="wl-qty-val">0</span>
+              <button type="button" class="wl-qty-btn" data-guest-type="adults" data-delta="1" aria-label="Increase adults">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between pt-2">
+            <div>
+              <div class="fw-semibold small">Children</div>
+              <div class="text-muted" style="font-size: 0.78rem;">Ages 2–12</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="wl-qty-btn" data-guest-type="children" data-delta="-1" aria-label="Decrease children">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <span id="wlChildrenCount" class="wl-qty-val">0</span>
+              <button type="button" class="wl-qty-btn" data-guest-type="children" data-delta="1" aria-label="Increase children">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="wl-search-btn d-flex align-items-center justify-content-center border-0 rounded-circle text-white"
+        aria-label="Search"
+      >
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </button>
+    </form>
+  </div>
+</header>
+
+<!-- Log in or sign up -->
+<div id="wlAuthModal" class="wl-modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="wlAuthModalTitle">
+  <div class="wl-modal-card wl-auth-card rounded-4 bg-white p-4 shadow-lg position-relative">
+    <button type="button" id="wlCloseAuthModal" class="wl-modal-close" aria-label="Close">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <h5 id="wlAuthModalTitle" class="text-center fw-bold border-bottom pb-3 mb-4">Log in or sign up</h5>
+
+    <form action="/login" method="POST" class="mb-3 needs-validation">
+      <div class="mb-3">
+        <input
+          type="text"
+          name="contact"
+          class="form-control form-control-lg rounded-3 fs-6"
+          placeholder="Phone number or email"
+          aria-describedby="wlContactFeedback"
+          required
+        />
+        <div id="wlContactFeedback" class="invalid-feedback">Please enter your phone number or email.</div>
+      </div>
+      <button type="submit" class="btn w-100 py-2 rounded-3 fw-semibold text-white wl-primary-btn">
+        Continue
+      </button>
+    </form>
+
+    <div class="text-center text-muted small my-3">or</div>
+
+    <div class="d-grid gap-2">
+      <button type="button" class="btn btn-outline-dark py-2 rounded-3 fw-medium">
+        <i class="fa-brands fa-google me-2"></i> Continue with Google
+      </button>
+      <button type="button" class="btn btn-outline-dark py-2 rounded-3 fw-medium">
+        <i class="fa-brands fa-apple me-2"></i> Continue with Apple
+      </button>
+    </div>
+  </div>
+</div>

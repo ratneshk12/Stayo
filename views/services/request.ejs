@@ -1,0 +1,83 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", service.title) %>
+
+<div class="row justify-content-center py-3">
+  <div class="col-lg-8">
+    <a href="/listings?category=services<%= stay ? `&stay=${stay._id}` : '' %>" class="btn btn-outline-secondary btn-sm mb-3">Back to services</a>
+    <h3 class="fw-bold"><%= service.title %></h3>
+    <% if (stay) { %><p>For your stay at <a class="fw-semibold link-dark" href="/listings/<%= stay._id %>"><%= stay.title %></a></p><% } %>
+    <%- include("./submitted-requests", { serviceRequests, returnTo: "service" }) %>
+    <% if (offerings.length) { %>
+      <div class="row row-cols-1 row-cols-md-2 g-2 mb-3">
+        <% for (const offering of offerings) { %>
+          <div class="col">
+            <section class="card h-100 p-3">
+              <h4 class="h6 fw-bold"><%= offering.title %></h4>
+              <p class="small text-break mb-1" style="white-space: pre-line"><%= offering.description %></p>
+              <% if (serviceKey === "events" && offering.serviceCapacity) { %><p class="small mb-1">Capacity <%= offering.serviceCapacity %> guests</p><% } %>
+              <% if (serviceKey === "events" && offering.servicePackage) { %><p class="small text-break mb-0" style="white-space: pre-line"><%= offering.servicePackage %></p><% } %>
+            </section>
+          </div>
+        <% } %>
+      </div>
+    <% } else if (serviceKey === "dining" || serviceKey === "events") { %>
+      <p class="text-muted small"><%= serviceKey === "dining" ? "No menus have been published yet. You can still send a dining request." : "No venue packages have been published yet. You can still send an event inquiry." %></p>
+    <% } %>
+
+    <form method="POST" action="/listings/services/<%= serviceKey %>" class="card p-3 needs-validation">
+      <h4 class="h6 fw-bold mb-3"><%= serviceKey === "events" ? "Event inquiry" : "Service request" %></h4>
+      <% if (stay) { %><input type="hidden" name="request[stay]" value="<%= stay._id %>"><% } %>
+      <div class="row g-2">
+        <div class="col-sm-6">
+          <label for="service-option" class="form-label mb-1">Service option</label>
+          <select id="service-option" name="request[option]" class="form-select" required>
+            <option value="">Choose an option</option>
+            <% for (const option of service.options) { %><option><%= option %></option><% } %>
+          </select>
+          <div class="invalid-feedback">Choose a service option.</div>
+        </div>
+        <% if (offerings.length) { %>
+          <div class="col-sm-6">
+            <label for="service-offering" class="form-label mb-1">Preferred listing</label>
+            <select id="service-offering" name="request[offering]" class="form-select">
+              <option value="">Any available listing</option>
+              <% for (const offering of offerings) { %><option value="<%= offering._id %>" <%= String(offering._id) === selectedOffering ? "selected" : "" %>><%= offering.title %></option><% } %>
+            </select>
+          </div>
+        <% } %>
+        <div class="col-sm-6">
+          <label for="service-date" class="form-label mb-1">Preferred date and time (local)</label>
+          <input id="service-date" type="datetime-local" name="request[scheduledFor]" class="form-control" required>
+          <div class="invalid-feedback">Choose a date and time.</div>
+        </div>
+        <div class="col-sm-6">
+          <label for="service-guests" class="form-label mb-1"><%= serviceKey === "transfers" ? "Passengers" : "Guests" %></label>
+          <input id="service-guests" type="number" name="request[guests]" class="form-control" min="1" max="10000" value="1" required>
+          <div class="invalid-feedback">Enter the number of guests or passengers.</div>
+        </div>
+        <% for (const field of service.fields) { %>
+          <div class="col-sm-6">
+            <label for="service-<%= field.name %>" class="form-label mb-1"><%= field.label %></label>
+            <input id="service-<%= field.name %>" name="request[<%= field.name %>]" class="form-control" maxlength="250" <%= field.required ? "required" : "" %>>
+            <div class="invalid-feedback">Enter <%= field.label.toLowerCase() %>.</div>
+          </div>
+        <% } %>
+        <div class="col-sm-6">
+          <label for="service-name" class="form-label mb-1">Your name</label>
+          <input id="service-name" name="request[guestName]" class="form-control" autocomplete="name" maxlength="100" required>
+          <div class="invalid-feedback">Enter your name.</div>
+        </div>
+        <div class="col-sm-6">
+          <label for="service-email" class="form-label mb-1">Email</label>
+          <input id="service-email" name="request[email]" type="email" class="form-control" autocomplete="email" maxlength="254" required>
+          <div class="invalid-feedback">Enter a valid email address.</div>
+        </div>
+        <div class="col-12">
+          <label for="service-notes" class="form-label mb-1">Additional notes (optional)</label>
+          <textarea id="service-notes" name="request[notes]" class="form-control" rows="2" maxlength="1000"></textarea>
+        </div>
+      </div>
+      <div class="mt-3"><button type="submit" class="btn btn-danger"><%= serviceKey === "events" ? "Send inquiry" : "Send request" %></button></div>
+    </form>
+  </div>
+</div>

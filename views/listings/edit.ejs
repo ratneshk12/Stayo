@@ -1,0 +1,55 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", `Edit ${listing.title}`) %>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+        <div class="card form-card p-3 p-md-4">
+            <h3 class="fw-bold mb-1">Edit your listing</h3>
+            <p class="text-muted small mb-3">Update details for <b><%= listing.title %></b></p>
+
+            <form method="POST" action="/listings/<%= listing._id %>?_method=PUT" class="needs-validation row g-2">
+                <% if (listing.type === "service") { %><%- include("../services/listing-fields", { serviceListing: listing }) %><% } %>
+                <div class="col-sm-6">
+                    <label for="title" class="form-label fw-medium mb-1">Title</label>
+                    <input id="title" type="text" name="listing[title]" value="<%= listing.title %>" class="form-control" aria-describedby="title-feedback" required>
+                    <div id="title-feedback" class="invalid-feedback">Please enter a title.</div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label for="image" class="form-label fw-medium mb-1">Image URL</label>
+                    <input id="image" type="url" name="listing[image]" value="<%= listing.image %>" class="form-control" aria-describedby="image-feedback">
+                    <div id="image-feedback" class="invalid-feedback">Please enter an image URL starting with http:// or https://.</div>
+                </div>
+
+                <div class="col-12">
+                    <label for="description" class="form-label fw-medium mb-1"><%= listing.type === "service" ? "Description or menu details" : "Description" %></label>
+                    <textarea id="description" rows="2" name="listing[description]" class="form-control" aria-describedby="description-feedback" required><%= listing.description %></textarea>
+                    <div id="description-feedback" class="invalid-feedback">Please enter a description.</div>
+                </div>
+
+                <div class="col-6 col-sm-4">
+                    <label for="price" class="form-label fw-medium mb-1"><%= !listing.type || listing.type === "home" ? "Price per night" : "Price" %> (&#8377;)</label>
+                    <input id="price" type="number" min="0" step="any" name="listing[price]" value="<%= listing.price %>" class="form-control" aria-describedby="price-feedback" required>
+                    <div id="price-feedback" class="invalid-feedback">Please enter a valid price of zero or greater.</div>
+                </div>
+
+                <div class="col-6 col-sm-4">
+                    <label for="country" class="form-label fw-medium mb-1">Country</label>
+                    <input id="country" type="text" name="listing[country]" value="<%= listing.country %>" class="form-control" aria-describedby="country-feedback" required>
+                    <div id="country-feedback" class="invalid-feedback">Please enter a country.</div>
+                </div>
+
+                <div class="col-sm-4">
+                    <label for="location" class="form-label fw-medium mb-1">Location / City</label>
+                    <input id="location" type="text" name="listing[location]" value="<%= listing.location %>" class="form-control" aria-describedby="location-feedback" required>
+                    <div id="location-feedback" class="invalid-feedback">Please enter a location.</div>
+                </div>
+
+                <div class="col-12 d-flex align-items-center gap-3 pt-2">
+                    <button type="submit" class="btn btn-danger">Save Changes</button>
+                    <a href="/listings/<%= listing._id %>" class="btn btn-light border rounded-3 px-3 py-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

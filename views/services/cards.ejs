@@ -1,0 +1,13 @@
+<div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
+  <% for (const [key, service] of services) { %>
+    <div class="col">
+      <div class="card h-100 p-3">
+        <h4 class="h6 fw-bold"><i class="fa-solid <%= service.icon %> text-danger me-1" aria-hidden="true"></i> <%= service.title %></h4>
+        <p class="text-muted small mb-3"><%= service.summary %></p>
+        <div class="mt-auto">
+          <a class="btn btn-outline-danger btn-sm" href="/listings/services/<%= key %><%= serviceStay ? `?stay=${serviceStay._id}` : '' %>"><%= key === "events" ? "View venues & enquire" : key === "dining" ? "View menus & request" : "View options & request" %><span class="visually-hidden"> for <%= service.title %></span></a>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>

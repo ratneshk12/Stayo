@@ -1,0 +1,21 @@
+<% layout("/layouts/boilerplate") %>
+<% const experience = typeof listing === "undefined" ? null : listing; %>
+<% block("title", experience ? `Edit ${experience.title}` : "Share an experience") %>
+
+<div class="row justify-content-center py-3">
+  <div class="col-md-8 col-lg-6">
+    <form method="POST" action="<%= experience ? `/listings/${experience._id}/experience?_method=PUT` : '/listings/experiences' %>" <% if (!experience) { %>enctype="multipart/form-data"<% } %> class="card form-card p-3 p-md-4 needs-validation">
+      <h3 class="fw-bold mb-3"><%= experience ? "Edit your experience" : "Share your experience" %></h3>
+      <div class="mb-3">
+        <label for="experience-title" class="form-label fw-medium mb-1">Experience name</label>
+        <input id="experience-title" name="experience[title]" class="form-control" value="<%= experience?.title ?? '' %>" maxlength="120" aria-describedby="experience-title-feedback" required>
+        <div id="experience-title-feedback" class="invalid-feedback">Enter the experience name.</div>
+      </div>
+      <% if (!experience) { %><%- include("./review-fields") %><% } %>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger"><%= experience ? "Save changes" : "Post experience" %></button>
+        <a href="<%= experience ? `/listings/${experience._id}` : '/listings?category=experiences' %>" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>

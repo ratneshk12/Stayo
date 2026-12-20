@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signed cookie test · stayo</title>
+  <link rel="icon" href="/images/stayo.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f7fa; color: #1e2434; font: 16px/1.5 system-ui, sans-serif; }
+    main { width: min(560px, 100% - 32px); margin: clamp(18px, 6vh, 64px) auto; }
+    header, footer, .actions, .status { display: flex; align-items: center; gap: 12px; }
+    header, footer { justify-content: space-between; color: #515b70; font-size: 14px; }
+    header strong { display: flex; align-items: center; gap: 5px; color: #bc1749; font-size: 18px; font-weight: 500; letter-spacing: -0.035em; }
+    a { color: inherit; text-underline-offset: 3px; }
+    h1 { font-size: clamp(27px, 6vw, 34px); line-height: 1.2; letter-spacing: -0.03em; margin: 24px 0 8px; }
+    p { margin: 0; }
+    main > p { color: #515b70; }
+    article { margin: 22px 0 16px; padding: clamp(18px, 5vw, 30px); background: white; border: 1px solid #dfe3eb; border-radius: 20px; box-shadow: 0 8px 22px #152d5409; }
+    section { background: #fff1ef; color: #a32b21; border-radius: 12px; padding: 16px 18px; }
+    .valid { background: #e6f7ef; color: #116547; }
+    .status { justify-content: space-between; font-weight: 650; margin-bottom: 6px; }
+    output { font: 700 28px/1.2 Consolas, monospace; }
+    section p { font-size: 15px; overflow-wrap: anywhere; }
+    .saved { margin: 20px 0; border-bottom: 1px solid #e3e6ed; padding-bottom: 20px; }
+    label, .saved span { display: block; font-weight: 600; font-size: 15px; margin-bottom: 7px; }
+    code { font: 17px/1.4 Consolas, monospace; overflow-wrap: anywhere; }
+    button, input { font: inherit; border-radius: 10px; padding: 12px 14px; }
+    input { width: 100%; border: 1px solid #aab2c1; }
+    :focus-visible { outline: 3px solid #5378ca; outline-offset: 3px; }
+    .actions { margin-top: 14px; }
+    button { flex: 1; cursor: pointer; font-weight: 600; border: 1px solid #30394b; background: white; color: #202939; }
+    button[value="signed"] { color: white; background: #bf1547; border-color: #bf1547; }
+    button:hover { filter: brightness(.93); }
+    details { margin: 22px 0; font-size: 14px; color: #515b70; overflow-wrap: anywhere; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p { margin-top: 8px; }
+    @media (max-width: 450px) {
+      .actions { flex-direction: column; align-items: stretch; gap: 9px; }
+      .status { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <strong>
+        <img src="/images/stayo.svg" width="23" height="23" alt="">
+        stayo
+      </strong>
+      <a href="<%= home %>">Back to <%= home === "/" ? "classroom" : "listings" %></a>
+    </header>
+    <h1>Test a signed cookie</h1>
+    <p>Try a new city without a signature first. Then sign the same city and see what gets saved.</p>
+    <article>
+      <section class="<%= valid ? 'valid' : 'invalid' %>" role="status">
+        <div class="status">Signature valid? <output><%= valid %></output></div>
+        <p><%= message %></p>
+      </section>
+      <div class="saved">
+        <span>Saved cookie</span>
+        <code><%= verifiedCity ? "demoCity = " + verifiedCity : "No verified city" %></code>
+      </div>
+      <form method="post" action="/cookies/try">
+        <label for="city">New city</label>
+        <input id="city" type="text" name="city" value="<%= proposedCity %>" maxlength="60" required autocomplete="off">
+        <div class="actions">
+          <button type="submit" name="mode" value="unsigned">Try unsigned</button>
+          <button type="submit" name="mode" value="signed">Sign &amp; save</button>
+        </div>
+      </form>
+    </article>
+    <footer>
+      <a href="/cookies/check">Verify saved cookie</a>
+      <a href="/cookies/set">Reset to Goa</a>
+    </footer>
+    <details>
+      <summary>How can I check this in DevTools?</summary>
+      <p>Open Application → Cookies → <strong><%= origin %></strong>. Filter by <b>demoCity</b>. Change just the city in its value, press Enter and click “Verify saved cookie”. The old signature will fail.</p>
+      <p>“Sign &amp; save” asks the server to sign your change. The signing key stays on the server. This test only uses demo cookies.</p>
+    </details>
+  </main>
+</body>
+</html>

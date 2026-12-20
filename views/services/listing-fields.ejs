@@ -1,0 +1,24 @@
+<div class="col-12">
+  <label for="listing-service-category" class="form-label fw-medium mb-1">Service category</label>
+  <select id="listing-service-category" name="listing[serviceCategory]" class="form-select" required>
+    <option value="">Choose a category</option>
+    <% for (const [key, service] of services) { %>
+      <option value="<%= key %>" <%= serviceListing?.serviceCategory === key ? "selected" : "" %>><%= service.title %></option>
+    <% } %>
+  </select>
+  <div class="invalid-feedback">Choose a service category.</div>
+</div>
+<div class="col-12" id="listing-event-fields">
+  <div class="row g-2">
+    <div class="col-sm-4">
+      <label for="listing-event-capacity" class="form-label fw-medium mb-1">Venue capacity</label>
+      <input id="listing-event-capacity" type="number" min="1" max="10000" name="listing[serviceCapacity]" class="form-control" value="<%= serviceListing?.serviceCapacity ?? '' %>">
+      <div class="invalid-feedback">Enter a valid guest capacity.</div>
+    </div>
+    <div class="col-sm-8">
+      <label for="listing-event-package" class="form-label fw-medium mb-1">Event package details</label>
+      <textarea id="listing-event-package" name="listing[servicePackage]" class="form-control" rows="2" maxlength="1000"><%= serviceListing?.servicePackage ?? '' %></textarea>
+      <div class="invalid-feedback">Enter the package details.</div>
+    </div>
+  </div>
+</div>

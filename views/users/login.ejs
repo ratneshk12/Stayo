@@ -1,0 +1,71 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", "Log in") %>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 border">
+        <div class="text-center mb-4">
+          <%- include("../includes/brand") %>
+          <h4 class="fw-bold mt-2 mb-1">Welcome back</h4>
+          <p class="text-muted small mb-0">Log in to manage your listings and trips</p>
+        </div>
+
+        <% if (typeof error !== "undefined" && error && error.length) { %>
+          <div class="alert alert-danger py-2 small" role="alert">
+            <%= error %>
+          </div>
+        <% } %>
+
+        <form action="/login" method="POST" class="needs-validation">
+          <div class="mb-3">
+            <label for="username" class="form-label fw-medium small">Username or Email</label>
+            <input
+              type="text"
+              class="form-control rounded-3 py-2"
+              id="username"
+              name="username"
+              placeholder="Enter your username or email"
+              required
+            />
+            <div class="invalid-feedback">Please enter your username or email.</div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <label for="password" class="form-label fw-medium small mb-0">Password</label>
+            </div>
+            <input
+              type="password"
+              class="form-control rounded-3 py-2 mt-1"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              required
+            />
+            <div class="invalid-feedback">Please enter your password.</div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-4 small">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="rememberMe" name="rememberMe" />
+              <label class="form-check-label text-muted" for="rememberMe">Remember me</label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold rounded-3">
+            Log in
+          </button>
+        </form>
+
+        <hr class="my-4 text-muted" />
+
+        <p class="text-center text-muted small mb-0">
+          Don't have an account?
+          <a href="/signup" class="fw-semibold text-dark text-decoration-none">Sign up</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+

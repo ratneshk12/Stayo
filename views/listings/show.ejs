@@ -1,0 +1,58 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", listing.title) %>
+
+<div class="row justify-content-center mt-4 mb-5">
+  <div class="col-12 col-md-8 col-lg-6">
+    <a href="<%= listing.type === 'experience' ? '/listings?category=experiences' : '/listings' %>" class="btn btn-outline-secondary btn-sm mb-3">
+      &larr; Back to listings
+    </a>
+
+    <h3 class="fw-bold mb-1"><%= listing.title %></h3>
+    <% if (listing.location || listing.country) { %>
+      <p class="text-muted mb-3"><%= [listing.location, listing.country].filter(Boolean).join(", ") %></p>
+    <% } %>
+
+    <% if (listing.image || listing.description || listing.price != null) { %>
+    <div class="card show-card shadow-sm">
+      <% if (listing.image) { %>
+      <img
+        src="<%= listing.image && listing.image.url ? listing.image.url : listing.image %>"
+        class="card-img-top show-img"
+        alt="<%= listing.title %>"
+      />
+      <% } %>
+
+      <div class="card-body px-0 pt-3">
+        <% if (listing.description) { %>
+          <p class="card-text mb-2"><%= listing.description %></p>
+        <% } %>
+
+        <% if (listing.price != null) { %>
+          <p class="fw-bold fs-5 mb-0">
+            &#8377; <%= Number(listing.price).toLocaleString("en-IN") %><% if (!listing.type || listing.type === "home") { %> / night<% } %>
+          </p>
+        <% } %>
+      </div>
+    </div>
+    <% } %>
+
+    <div class="d-flex align-items-center gap-2 mt-3">
+      <a href="/listings/<%= listing._id %>/edit" class="btn btn-danger px-4">
+        Edit
+      </a>
+
+      <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="d-inline" data-confirm-delete="Delete this listing, its reviews, and its linked service requests?">
+        <button type="submit" class="btn btn-dark px-4">
+          Delete
+        </button>
+      </form>
+    </div>
+    <% if (!listing.type || listing.type === "home") { %>
+      <a href="/listings?category=services&amp;stay=<%= listing._id %>" class="btn btn-outline-danger mt-3">Add services to this stay</a>
+      <%- include("../services/submitted-requests", { serviceRequests, returnTo: "stay" }) %>
+    <% } else if (listing.type === "service" && listing.serviceCategory) { %>
+      <a href="/listings/services/<%= listing.serviceCategory %>?offering=<%= listing._id %>" class="btn btn-outline-danger mt-3"><%= listing.serviceCategory === "events" ? "Send an event inquiry" : "Request this service" %></a>
+    <% } %>
+    <%- include("./reviews", { listing, ownedReviewIds }) %>
+  </div>
+</div>

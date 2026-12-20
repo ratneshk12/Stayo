@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sessions and flash messages · stayo</title>
+  <link rel="icon" href="/images/stayo.svg" type="image/svg+xml">
+  <style>
+    body { background: #f6f7fa; color: #1e2434; font: 16px/1.5 system-ui, sans-serif; }
+    main { width: min(560px, 100% - 24px); margin: 6vh auto; overflow-wrap: anywhere; }
+    header, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    header img { vertical-align: middle; }
+    a, header { color: #bc1749; }
+    h1 { font-size: clamp(26px, 6vw, 34px); letter-spacing: -0.03em; line-height: 1.2; }
+    article { background: white; padding: 22px; border: 1px solid #dfe3eb; border-radius: 20px; }
+    h2 { margin: 0; }
+    [role="status"] { color: #116547; background: #e6f7ef; padding: 12px; border-radius: 10px; }
+    [role="alert"] { color: #a32b21; background: #fff1ef; padding: 12px; border-radius: 10px; }
+    button, input { font: inherit; padding: 10px 12px; border: 1px solid #aab2c1; border-radius: 10px; }
+    input { width: 100%; box-sizing: border-box; margin: 6px 0 14px; }
+    button { cursor: pointer; background: white; color: inherit; }
+    button:first-child { background: #bc1749; color: white; border-color: #bc1749; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span><img src="/images/stayo.svg" width="23" height="23" alt=""> stayo</span>
+      <a href="/">Back to classroom</a>
+    </header>
+    <h1>Sessions and flash messages</h1>
+    <p>Save a name, then refresh. The name stays, the view count goes up and the flash message disappears.</p>
+    <article>
+      <h2>Hello, <%= name %>!</h2>
+      <p>Page views this session <strong><%= views %></strong></p>
+      <% for (const message of success) { %><p role="status"><%= message %></p><% } %>
+      <% for (const message of error) { %><p role="alert"><%= message %></p><% } %>
+      <form method="post" action="/sessions">
+        <label for="name">Display name</label>
+        <input id="name" name="name" maxlength="<%= nameLimit %>" placeholder="Try leaving this blank to see an error">
+        <div class="actions">
+          <button type="submit">Save name</button>
+          <button type="submit" formaction="/sessions/reset">Reset session</button>
+        </div>
+      </form>
+    </article>
+    <p>The <code>classroom.sid</code> cookie holds a signed session ID. The server keeps your name and view count in <code>req.session</code>. Open a private window to try a separate session.</p>
+  </main>
+</body>
+</html>
