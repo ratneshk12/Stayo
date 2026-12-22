@@ -7,7 +7,9 @@ const ejsMate = require("ejs-mate");
 const session = require("express-session");
 const flash = require("connect-flash");
 const cookieParser = require("cookie-parser");
-const MONGO_URL = require("./config/database");
+const localDatabase = require("./config/database");
+const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URL ||
+  (process.env.VERCEL || process.env.NODE_ENV === "production" ? null : localDatabase);
 const cookieSecret = require("./config/cookieSecret");
 const sessionOptions = require("./config/session");
 const { flashLocals, redirectWithFlash } = require("./utils/notices");
@@ -19,6 +21,7 @@ const listingRoutes = require("./routes/listing");
 app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+if (process.env.VERCEL) app.set("trust proxy", 1);
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -33,6 +36,31 @@ if (app.get("env") !== "production") {
     return cookieTest(req, res, next);
   });
 }
+// A serverless import skips the local listener. Connect before the session
+// store needs its client and share the cold start across concurrent requests.
+let connecting;
+async function ensureDatabase() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!mongoUri) throw new Error("Set MONGODB_URI before starting in production.");
+  if (!connecting) {
+    connecting = mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 8000,
+      maxPoolSize: 10,
+    }).finally(() => { connecting = undefined; });
+  }
+  await connecting;
+}
+
+app.use(async (req, res, next) => {
+  if (!process.env.VERCEL && app.get("env") !== "production") return next();
+  try {
+    await ensureDatabase();
+  } catch (error) {
+    console.error("Database unavailable:", mongoUri ? error.name : "MONGODB_URI missing");
+    return res.status(503).send("Service temporarily unavailable. Please try again later.");
+  }
+  next();
+});
 app.use(session(sessionOptions));
 app.use(flash());
 app.use(flashLocals);
@@ -116,14 +144,14 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
-  mongoose
-    .connect(MONGO_URL)
+  ensureDatabase()
     .then(() => {
       console.log("Connected to DB");
-      app.listen(3000, () => console.log("Server is listening on port 3000"));
+      const port = process.env.PORT || 3000;
+      app.listen(port, () => console.log("Server is listening on port", port));
     })
     .catch((err) => {
-      console.error(err);
+      console.error("Startup failed:", mongoUri ? err.name : err.message);
       process.exitCode = 1;
     });
 }
