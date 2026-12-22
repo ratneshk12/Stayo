@@ -1,10 +1,10 @@
 <% layout("/layouts/boilerplate") %>
 <% block("title", "Log in") %>
 
-<div class="container py-5">
+<div class="py-4 py-sm-5">
   <div class="row justify-content-center">
     <div class="col-12 col-sm-10 col-md-7 col-lg-5">
-      <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 border">
+      <div class="card border shadow-sm rounded-4 py-4 px-3 px-sm-4 p-md-5">
         <div class="text-center mb-4">
           <%- include("../includes/brand") %>
           <h4 class="fw-bold mt-2 mb-1">Welcome back</h4>
@@ -25,7 +25,7 @@
               class="form-control rounded-3 py-2"
               id="username"
               name="username"
-              placeholder="Enter your username or email"
+              placeholder="Your username or email"
               required
             />
             <div class="invalid-feedback">Please enter your username or email.</div>
@@ -40,7 +40,7 @@
               class="form-control rounded-3 py-2 mt-1"
               id="password"
               name="password"
-              placeholder="Enter your password"
+              placeholder="Your password"
               required
             />
             <div class="invalid-feedback">Please enter your password.</div>
@@ -62,7 +62,7 @@
 
         <p class="text-center text-muted small mb-0">
           Don't have an account?
-          <a href="/signup" class="fw-semibold text-dark text-decoration-none">Sign up</a>
+          <a href="/signup" class="fw-semibold text-decoration-none">Sign up</a>
         </p>
       </div>
     </div>

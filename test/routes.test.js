@@ -59,10 +59,10 @@ const home = { title: "Hill Home", location: "Shimla", country: "India", price: 
 
 test("browser titles follow the current page while the favicon and navbar brand stay the same", async () => {
   const pages = [
-    ["/listings", "All"],
-    ["/listings?category=homes", "Home"],
-    ["/listings?category=experiences", "Experiences"],
-    ["/listings?category=services", "Services"],
+    ["/listings", "Explore"],
+    ["/listings?category=homes", "Stays"],
+    ["/listings?category=experiences", "Moments"],
+    ["/listings?category=services", "Concierge"],
     ["/listings/new?type=home", "Become a host"],
     ["/listings/new?type=experience", "Share an experience"],
     ["/listings/new?type=service", "List a service"],
@@ -75,13 +75,34 @@ test("browser titles follow the current page while the favicon and navbar brand 
     const page = await (await request(path, status)).text();
     const header = page.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
     assert.equal(page.match(/<title>([^<]*)<\/title>/)?.[1], title, path);
-    assert.match(page, /<link\b(?=[^>]*rel="icon")[^>]*href="\/images\/stayo\.svg"/, path);
-    assert.match(header, /<img\b[^>]*src="\/images\/stayo\.svg"/, path);
-    assert.match(header, /<span>stayo<\/span>/, path);
+    assert.match(page, /<link\b(?=[^>]*rel="icon")[^>]*href="\/images\/stayo-icon\.svg"/, path);
+    assert.match(page, /<link\b(?=[^>]*rel="apple-touch-icon")[^>]*href="\/images\/stayo-app\.png"/, path);
+    assert.match(header, /<img\b(?=[^>]*alt="stayo")[^>]*src="\/images\/stayo\.svg"/, path);
+    assert.match(page, /<footer\b[\s\S]*?<img\b[^>]*src="\/images\/stayo-icon\.svg"/, path);
+    if (path === "/login") assert.match(page, /<main\b[\s\S]*?<img\b[^>]*src="\/images\/stayo\.svg"/);
   }
-  const logo = await request("/images/stayo.svg", 200);
-  assert.match(logo.headers.get("content-type"), /^image\/svg\+xml\b/);
-  assert.match(await logo.text(), /<svg\b/);
+  for (const asset of ["stayo.svg", "stayo-icon.svg"]) {
+    const logo = await request("/images/" + asset, 200);
+    assert.match(logo.headers.get("content-type"), /^image\/svg\+xml\b/);
+    assert.match(await logo.text(), /<svg\b/);
+  }
+  const appIcon = await request("/images/stayo-app.png", 200);
+  assert.match(appIcon.headers.get("content-type"), /^image\/png\b/);
+});
+
+test("category tabs keep the selected listing filter when searching", async () => {
+  for (const [key, label] of Object.entries({ all: "Explore", homes: "Stays", experiences: "Moments", services: "Concierge" })) {
+    const url = key === "all" ? "/listings" : "/listings?category=" + key;
+    const html = await (await request(url, 200)).text();
+    const nav = html.match(/<nav\b[\s\S]*?<\/nav>/)[0];
+    const active = nav.match(/<a\b[^>]*aria-current="page"[^>]*>[\s\S]*?<\/a>/g);
+    assert.equal(active?.length, 1);
+    assert.ok(active[0].includes(`href="${url}"`));
+    assert.ok(active[0].includes(`<span>${label}</span>`));
+    assert.ok(html.includes(`<title>${label}</title>`));
+    const search = html.match(/<form\b[^>]*id="wlSearchForm"[\s\S]*?<\/form>/)[0];
+    assert.equal(search.match(/name="category" value="([^"]+)"/)?.[1] ?? "all", key);
+  }
 });
 
 test("listing titles are escaped on detail, edit and stay services pages", async () => {
@@ -90,11 +111,11 @@ test("listing titles are escaped on detail, edit and stay services pages", async
   for (const [path, prefix] of [
     [url, ""],
     [url + "/edit", "Edit "],
-    ["/listings?category=services&stay=" + listing.id, "Services for "],
+    ["/listings?category=services&stay=" + listing.id, "Concierge for "],
   ]) {
     const page = await (await request(path, 200)).text();
     assert.ok(page.includes(`<title>${prefix}Lake &amp; &lt;Hill&gt;</title>`), path);
-    assert.match(page, /rel="icon" href="\/images\/stayo\.svg"/);
+    assert.match(page, /rel="icon" href="\/images\/stayo-icon\.svg"/);
   }
 });
 

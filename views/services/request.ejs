@@ -5,7 +5,7 @@
   <div class="col-lg-8">
     <a href="/listings?category=services<%= stay ? `&stay=${stay._id}` : '' %>" class="btn btn-outline-secondary btn-sm mb-3">Back to services</a>
     <h3 class="fw-bold"><%= service.title %></h3>
-    <% if (stay) { %><p>For your stay at <a class="fw-semibold link-dark" href="/listings/<%= stay._id %>"><%= stay.title %></a></p><% } %>
+    <% if (stay) { %><p>For your stay at <a class="fw-semibold" href="/listings/<%= stay._id %>"><%= stay.title %></a></p><% } %>
     <%- include("./submitted-requests", { serviceRequests, returnTo: "service" }) %>
     <% if (offerings.length) { %>
       <div class="row row-cols-1 row-cols-md-2 g-2 mb-3">

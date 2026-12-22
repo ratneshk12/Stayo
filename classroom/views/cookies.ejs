@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Signed cookie test · stayo</title>
-  <link rel="icon" href="/images/stayo.svg" type="image/svg+xml">
+  <link rel="icon" href="/images/stayo-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/stayo-app.png">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #f6f7fa; color: #1e2434; font: 16px/1.5 system-ui, sans-serif; }
     main { width: min(560px, 100% - 32px); margin: clamp(18px, 6vh, 64px) auto; }
     header, footer, .actions, .status { display: flex; align-items: center; gap: 12px; }
     header, footer { justify-content: space-between; color: #515b70; font-size: 14px; }
-    header strong { display: flex; align-items: center; gap: 5px; color: #bc1749; font-size: 18px; font-weight: 500; letter-spacing: -0.035em; }
     a { color: inherit; text-underline-offset: 3px; }
     h1 { font-size: clamp(27px, 6vw, 34px); line-height: 1.2; letter-spacing: -0.03em; margin: 24px 0 8px; }
     p { margin: 0; }
@@ -44,10 +44,7 @@
 <body>
   <main>
     <header>
-      <strong>
-        <img src="/images/stayo.svg" width="23" height="23" alt="">
-        stayo
-      </strong>
+      <img src="/images/stayo.svg" width="96" height="28" alt="stayo">
       <a href="<%= home %>">Back to <%= home === "/" ? "classroom" : "listings" %></a>
     </header>
     <h1>Test a signed cookie</h1>

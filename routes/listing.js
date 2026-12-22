@@ -44,10 +44,9 @@ router.get("/", wrapAsync(async (req, res) => {
     stayId ? Listing.findOne({ _id: stayId, ...filters.get("homes") }) : null,
   ]);
   if (stayId && !serviceStay) throw new ExpressError(404, "Stay not found.");
-  const experiences = allListings.filter((listing) => listing.type === "experience" && !listing.reviews?.length);
-  if (experiences.length) {
-    await Listing.populate(experiences, {
-      path: "listingReviews", match: { initial: true }, select: "listing rating",
+  if (allListings.length) {
+    await Listing.populate(allListings, {
+      path: "listingReviews", select: "listing rating initial",
     });
   }
   res.render("listings/index", { allListings, category, serviceStay });

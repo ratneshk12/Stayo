@@ -1,3 +1,10 @@
+document.querySelectorAll("#stSide a").forEach((link) => {
+  if (link.pathname === location.pathname) {
+    link.classList.add("active");
+    link.setAttribute("aria-current", "page");
+  }
+});
+
 document.querySelectorAll("[data-confirm-delete]").forEach((form) => {
   form.addEventListener("submit", (event) => {
     if (!window.confirm(form.dataset.confirmDelete)) event.preventDefault();
@@ -67,7 +74,27 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
 
 (() => {
   const wlHeader = document.getElementById("wlHeader");
-  const activeTab = document.querySelector("#wlCategoryTabs .wl-tab.active")?.dataset.tab || "all";
+  const categoryTabs = document.getElementById("wlCategoryTabs");
+  const selectedTab = categoryTabs?.querySelector(".wl-tab.active");
+  const activeTab = selectedTab?.dataset.tab || "all";
+
+  // Keep normal link navigation. On the destination page, slide from the previous category.
+  const pill = selectedTab?.querySelector(".wl-tab-pill");
+  if (pill?.animate && location.pathname === "/listings" && document.referrer &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const from = new URL(document.referrer);
+    const previousCategory = from.pathname === "/listings" ? from.searchParams.get("category") : null;
+    const previousTab = [...categoryTabs.querySelectorAll(".wl-tab")]
+      .find(tab => tab.dataset.tab === (previousCategory || "all"));
+    if (from.origin === location.origin && previousTab && previousTab !== selectedTab) {
+      selectedTab.animate({ color: ["#6b6265", "#fff"] }, { duration: 240 });
+      previousTab.animate({ color: ["#fff", "#6b6265"] }, { duration: 120 });
+      pill.animate([
+        { transform: `translateX(${previousTab.offsetLeft - selectedTab.offsetLeft}px)`, width: `${previousTab.offsetWidth}px` },
+        { transform: "translateX(0)", width: `${selectedTab.offsetWidth}px` },
+      ], { duration: 450, easing: "cubic-bezier(.34, 1.56, .64, 1)" });
+    }
+  }
 
   const whereInput = document.getElementById("wl-where");
   const whenInput = document.getElementById("wl-when");
@@ -96,11 +123,19 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   const searchInputs = [whereInput, whenInput, whoInput].filter(Boolean);
 
   let isCompact = false;
-  let scrollTimer = null;
   let adults = 0;
   let children = 0;
 
   const hasValue = (input) => Boolean(input && input.value.trim().length > 0);
+
+  const setUserMenu = (open) => {
+    userDropdown?.classList.toggle("d-none", !open);
+    userMenuBtn?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      datePopover?.classList.add("d-none");
+      guestPopover?.classList.add("d-none");
+    }
+  };
 
   const syncInputState = (input) => {
     if (!input) return;
@@ -167,7 +202,7 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   if (whenInput && datePopover) {
     whenInput.addEventListener("focus", () => {
       guestPopover?.classList.add("d-none");
-      userDropdown?.classList.add("d-none");
+      setUserMenu(false);
       datePopover.classList.remove("d-none");
     });
 
@@ -218,7 +253,7 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
     whoInput.addEventListener("focus", () => {
       if (activeTab !== "services") {
         datePopover?.classList.add("d-none");
-        userDropdown?.classList.add("d-none");
+        setUserMenu(false);
         guestPopover.classList.remove("d-none");
       }
     });
@@ -265,7 +300,7 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
     }
 
     if (whenInput && !hasValue(whenInput)) {
-      const topPlaceholder = whenInput.dataset.topPlaceholder || "Add dates";
+      const topPlaceholder = whenInput.dataset.topPlaceholder || "Pick your dates";
       whenInput.placeholder = isCompact
         ? (whenInput.dataset.compactPlaceholder || "Anytime")
         : topPlaceholder;
@@ -274,31 +309,30 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
     if (whoInput && !hasValue(whoInput)) {
       const isServices = activeTab === "services";
       if (whoLabel) {
-        whoLabel.textContent = isServices ? "Type of service" : "Who";
+        whoLabel.textContent = isServices ? "Type of service" : "With";
       }
       whoInput.name = isServices ? "serviceType" : "guests";
-      const topPlaceholder = isServices ? "Add service" : "Add guests";
+      const topPlaceholder = isServices ? "Add service" : "Friends or family";
       whoInput.dataset.topPlaceholder = topPlaceholder;
       whoInput.placeholder = isCompact
-        ? (whoInput.dataset.compactPlaceholder || "Add guests")
+        ? (isServices ? "Add service" : whoInput.dataset.compactPlaceholder)
         : topPlaceholder;
     }
   };
 
+  let anchorTimer;
   const setCompactState = (nextCompact) => {
     if (nextCompact === isCompact) return;
+    // Keep the browser from scrolling the page back across the threshold
+    // while the sticky header changes height.
+    const root = document.documentElement;
+    root.classList.add("wl-header-resizing");
+    clearTimeout(anchorTimer);
+    anchorTimer = setTimeout(() => root.classList.remove("wl-header-resizing"), 500);
     isCompact = nextCompact;
     wlHeader?.classList.toggle("wl-scrolled", isCompact);
 
-    if (scrollTimer) clearTimeout(scrollTimer);
-
-    if (isCompact) {
-      scrollTimer = setTimeout(() => {
-        refreshPlaceholders();
-      }, 90);
-    } else {
-      refreshPlaceholders();
-    }
+    refreshPlaceholders();
   };
 
   let ticking = false;
@@ -308,7 +342,9 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
           const y = window.scrollY;
-          const nextState = isCompact ? y > 20 : y > 70;
+          const scrollRange = document.documentElement.scrollHeight - window.innerHeight;
+          const canShrink = scrollRange > (wlHeader?.offsetHeight || 0);
+          const nextState = isCompact ? y > 20 : y > 70 && canShrink;
           setCompactState(nextState);
           ticking = false;
         });
@@ -320,22 +356,80 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
 
   refreshPlaceholders();
 
-  // 3-Line User Menu Dropdown
+  const searchForm = document.getElementById("wlSearchForm");
+  const glide = searchForm?.querySelector(".wl-glide");
+  if (glide && whereInput) {
+    let hovered = null;
+    const highlight = (segment) => {
+      if (!segment?.offsetWidth) {
+        glide.style.opacity = 0;
+        return;
+      }
+      glide.style.width = segment.offsetWidth + "px";
+      glide.style.height = segment.offsetHeight + "px";
+      glide.style.transform = "translate(" + segment.offsetLeft + "px," + segment.offsetTop + "px)";
+      glide.style.opacity = 1;
+    };
+    const restore = () => highlight(hovered || searchForm.querySelector(".wl-search-seg:focus-within"));
+    for (const segment of searchForm.querySelectorAll(".wl-search-seg")) {
+      segment.addEventListener("mouseenter", () => {
+        hovered = segment;
+        highlight(segment);
+      });
+      segment.addEventListener("mouseleave", () => {
+        hovered = null;
+        restore();
+      });
+      segment.addEventListener("focusin", () => highlight(segment));
+      segment.addEventListener("click", event => {
+        if (!event.target.closest(".wl-popover, input, label")) segment.querySelector(".wl-search-input").focus();
+      });
+    }
+    searchForm.addEventListener("focusout", () => requestAnimationFrame(restore));
+    window.addEventListener("resize", restore);
+    window.addEventListener("scroll", () => highlight(null), { passive: true });
+    whereInput.addEventListener("focus", refreshPlaceholders);
+
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const ideas = ["Goa ka beach villa", "Manali ki pahadi cottage", "Udaipur lake view", "Mumbai city flat"];
+    let index = 0, length = 0, direction = 1;
+    let timer;
+    function typeIdea() {
+      if (!isCompact && !whereInput.value && document.activeElement !== whereInput && !document.hidden) {
+        length += direction;
+        whereInput.placeholder = ideas[index].slice(0, length) || " ";
+        if (length === ideas[index].length) direction = -1;
+        if (!length) {
+          direction = 1;
+          index = (index + 1) % ideas.length;
+        }
+        timer = setTimeout(typeIdea, length === ideas[index].length ? 1600 : 70);
+      } else {
+        timer = setTimeout(typeIdea, 400);
+      }
+    }
+    function startIdeas() {
+      clearTimeout(timer);
+      refreshPlaceholders();
+      if (!motion.matches && (activeTab === "all" || activeTab === "homes")) {
+        timer = setTimeout(typeIdea, 1600);
+      }
+    }
+    motion.addEventListener("change", startIdeas);
+    startIdeas();
+  }
+
   if (userMenuBtn && userDropdown) {
-    userMenuBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      datePopover?.classList.add("d-none");
-      guestPopover?.classList.add("d-none");
-      const isHidden = userDropdown.classList.toggle("d-none");
-      userMenuBtn.setAttribute("aria-expanded", String(!isHidden));
+    userMenuBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setUserMenu(userDropdown.classList.contains("d-none"));
     });
   }
 
   // Close all popovers/dropdowns on outside click
   document.addEventListener("click", (e) => {
-    if (userDropdown && userMenuBtn && !userDropdown.contains(e.target) && !userMenuBtn.contains(e.target)) {
-      userDropdown.classList.add("d-none");
-      userMenuBtn.setAttribute("aria-expanded", "false");
+    if (userDropdown && !userDropdown.contains(e.target)) {
+      setUserMenu(false);
     }
     if (dateSeg && !dateSeg.contains(e.target)) {
       datePopover?.classList.add("d-none");
@@ -354,7 +448,7 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   }
 
   openAuthModalBtn?.addEventListener("click", () => {
-    if (userDropdown) userDropdown.classList.add("d-none");
+    setUserMenu(false);
     authModal?.classList.remove("d-none");
     document.title = document.getElementById("wlAuthModalTitle")?.textContent.trim() || pageTitle;
   });
@@ -368,7 +462,8 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeAuthModal();
-      userDropdown?.classList.add("d-none");
+      if (userDropdown?.contains(document.activeElement)) userMenuBtn.focus();
+      setUserMenu(false);
       datePopover?.classList.add("d-none");
       guestPopover?.classList.add("d-none");
     }

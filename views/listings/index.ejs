@@ -1,8 +1,7 @@
 <% layout("/layouts/boilerplate") %>
-<% const tabTitles = { all: "All", homes: "Home", experiences: "Experiences", services: "Services" }; %>
-<% block("title", serviceStay ? `Services for ${serviceStay.title}` : tabTitles[category]) %>
+<% if (serviceStay) block("title", `Concierge for ${serviceStay.title}`); %>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="sectionHead d-flex justify-content-between align-items-center mb-4">
   <div>
     <h3 class="fw-bold mb-1"><%= category === "experiences" ? "Explore experiences" : category === "services" ? "Explore services" : "Explore stays" %></h3>
     <% if (category === "all" || category === "homes") { %>
@@ -14,6 +13,12 @@
   <% } else if (category === "services") { %>
     <a href="/listings/new?type=service" class="btn btn-danger btn-sm ms-2">List a service</a>
   <% } %>
+  <% if (allListings.length) { %>
+  <div class="tools d-flex d-md-none">
+    <button id="priceSort" aria-label="Sort by price"><i class="fa-solid fa-arrow-down-short-wide"></i></button>
+    <button id="toggle" aria-label="List view" aria-pressed="false"><i class="fa-solid fa-list"></i></button>
+  </div>
+  <% } %>
 </div>
 
 <% if (category === "services") { %>
@@ -24,9 +29,10 @@
   <p class="text-muted">No <%= category === "all" ? "listings" : category %> yet.</p>
 <% } %>
 
-<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4">
+<div class="gallery row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4">
   <% for (let listing of allListings) { %>
-    <div class="col">
+    <div class="col" data-price="<%= listing.price ?? '' %>">
+      <button class="heart d-md-none" data-id="<%= listing._id %>" aria-label="Save <%= listing.title %>" aria-pressed="false"><i class="fa-regular fa-heart"></i></button>
       <a href="/listings/<%= listing._id %>" class="listing-link">
         <div class="card listing-card h-100">
           <% if (listing.image) { %><div class="img-wrapper">
@@ -40,14 +46,16 @@
           <div class="card-body">
             <div class="listing-title"><%= listing.title %></div>
             <% if (listing.location || listing.country) { %><div class="listing-location"><%= [listing.location, listing.country].filter(Boolean).join(", ") %></div><% } %>
+            <% const ratings = [...(listing.reviews || []), ...(listing.listingReviews || [])].map(r => r.rating).filter(Number.isFinite); %>
+            <% if (ratings.length) { %><span class="rating d-md-none"><i class="fa-solid fa-star"></i> <%= (ratings.reduce((a,b) => a+b,0)/ratings.length).toFixed(2) %></span><% } %>
             <% const experienceRating = listing.reviews?.[0]?.rating ?? listing.listingReviews?.[0]?.rating; %>
             <% if (listing.type === "experience" && experienceRating != null) { %>
-              <div class="listing-location"><%= experienceRating %> / 5 <i class="fa-solid fa-star" aria-hidden="true"></i></div>
+              <div class="listing-location d-none d-md-block"><%= experienceRating %> / 5 <i class="fa-solid fa-star" aria-hidden="true"></i></div>
             <% } %>
             <% if (listing.price != null) { %>
             <div class="listing-price">
               <b>&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></b>
-              <% if (!listing.type || listing.type === "home") { %><span class="text-muted"> night</span><% } %>
+              <% if (!listing.type || listing.type === "home") { %><span class="text-muted"><span class="d-md-none"> /</span> night</span><% } %>
             </div>
             <% } %>
           </div>
@@ -56,3 +64,5 @@
     </div>
   <% } %>
 </div>
+
+<p id="emptyResults" hidden role="status">No matching listings.</p>

@@ -78,6 +78,16 @@ app.get("/signup", (req, res) => {
   throw new ExpressError(501, "Sign-up is currently unavailable.");
 });
 
+const quickPages = {
+  "/wishlist": ["Wishlist", "Saving listings to a wishlist is not available yet."],
+  "/trips": ["Trips", "Trip bookings are not available yet."],
+  "/messages": ["Messages", "A shared inbox is not available yet. Check your service requests on the relevant listing."],
+  "/help": ["Help", "Choose Stays for homes, Moments for experiences, or Concierge for service requests."],
+};
+for (const [url, [title, description]] of Object.entries(quickPages)) {
+  app.get(url, (req, res) => res.render("pages/quick-link", { title, description }));
+}
+
 // 404 Fallback
 app.use((req, res, next) => {
   next(new ExpressError(404, "Page not found."));

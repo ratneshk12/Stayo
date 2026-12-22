@@ -16,11 +16,11 @@ app.get("/", (req, res) => {
       <head>
         <meta charset="utf-8">
         <title>Express Classroom · stayo</title>
-        <link rel="icon" href="/images/stayo.svg" type="image/svg+xml">
+        <link rel="icon" href="/images/stayo-icon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/images/stayo-app.png">
       </head>
       <body>
-        <h1><img src="/images/stayo.svg" alt="" width="30" height="30">
-          <span style="font: 500 24px system-ui, sans-serif; letter-spacing: -0.035em; color: #bc1749">stayo</span> · Express Classroom</h1>
+        <h1><img src="/images/stayo.svg" alt="stayo" width="124" height="36" style="vertical-align: middle"> · Express Classroom</h1>
         <a href="/users">Users</a> | <a href="/posts">Posts</a> | <a href="/cookies">Test a signed cookie</a>
         | <a href="/sessions">Sessions and flash messages</a>
       </body>
