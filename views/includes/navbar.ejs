@@ -1,8 +1,24 @@
-<header id="wlHeader" class="wl-header border-bottom bg-white sticky-top">
-  <div class="container-xl py-3 wl-header-inner">
+<header id="wlHeader" class="wl-header border-bottom sticky-top">
+  <div class="container-fluid wl-header-inner">
+    <details id="wlTheme" class="wl-theme">
+      <summary aria-label="Change theme" title="Change theme" aria-keyshortcuts="Shift+D">
+        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+      </summary>
+      <div class="wl-theme-options" role="group" aria-label="Theme">
+        <div class="wl-theme-heading">Theme <kbd title="Toggle light and dark">⇧ + D</kbd></div>
+        <% for (const [mode, icon] of [["Light", "sun"], ["Dark", "moon"], ["System", "laptop"]]) { %>
+          <button type="button" data-theme-choice="<%= mode.toLowerCase() %>">
+            <i class="fa-solid fa-<%= icon %>" aria-hidden="true"></i>
+            <%= mode %>
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </button>
+        <% } %>
+      </div>
+    </details>
+
     <form id="mobileSearch" class="d-md-none" action="/listings">
       <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="search" name="q" aria-label="Search destinations or stays" placeholder="Search destinations or stays">
+      <input type="search" name="q" aria-label="Search destinations or stays" placeholder="Search destinations">
       <% if (activeCategory !== "all") { %><input type="hidden" name="category" value="<%= activeCategory %>"><% } %>
       <button id="filter" type="button" aria-label="Price filters"><i class="fa-solid fa-sliders"></i></button>
     </form>
@@ -29,67 +45,6 @@
           </a>
         <% } %>
       </nav>
-
-      <!-- Right Actions + 3-Line Menu Dropdown -->
-      <div class="wl-header-actions d-flex align-items-center gap-2">
-        <a
-          href="/listings/new?type=home"
-          id="wlBecomeHostBtn"
-          class="d-none"
-        >
-          Become a host
-        </a>
-
-        <div id="wlUserMenu" class="position-relative flex-shrink-0">
-          <button
-            type="button"
-            id="wlUserMenuBtn"
-            class="wl-user-pill d-flex align-items-center gap-2 rounded-pill"
-            aria-controls="wlUserDropdown"
-            aria-expanded="false"
-            aria-label="User menu"
-          >
-            <i class="fa-solid fa-bars small"></i>
-            <span class="wl-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
-              <i class="fa-solid fa-user small"></i>
-            </span>
-          </button>
-
-          <!-- Dropdown Menu -->
-          <div id="wlUserDropdown" class="wl-dropdown shadow border rounded-4 bg-white py-2 d-none">
-            <a href="/listings?category=experiences" class="wl-dropdown-item d-md-none text-decoration-none">
-              <i class="fa-solid fa-compass"></i>
-              <span>Experiences</span>
-            </a>
-            <a href="/listings?category=services" class="wl-dropdown-item d-md-none text-decoration-none">
-              <i class="fa-solid fa-bell-concierge"></i>
-              <span>Services</span>
-            </a>
-            <button type="button" class="wl-dropdown-item">
-              <i class="fa-solid fa-globe"></i>
-              <span>Languages &amp; currency</span>
-            </button>
-            <button type="button" class="wl-dropdown-item">
-              <i class="fa-regular fa-circle-question"></i>
-              <span>Help Centre</span>
-            </button>
-            <hr class="my-2" />
-            <a href="/listings/new?type=home" id="wlMenuBecomeHost" class="wl-dropdown-item wl-dropdown-host text-decoration-none">
-              <div>
-                <div class="fw-semibold">Become a host</div>
-                <div class="small text-muted">It's easy to start hosting and earn extra income.</div>
-              </div>
-            </a>
-            <hr class="my-2" />
-            <button type="button" class="wl-dropdown-item">Refer a host</button>
-            <button type="button" class="wl-dropdown-item">Find a co-host</button>
-            <hr class="my-2" />
-            <button type="button" id="wlOpenAuthModal" class="wl-dropdown-item fw-semibold">
-              Log in or sign up
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- Search Pill Bar -->
@@ -140,7 +95,7 @@
           />
         </div>
 
-        <div id="wlDatePopover" class="wl-popover shadow border rounded-4 bg-white p-3 d-none">
+        <div id="wlDatePopover" class="wl-popover shadow border rounded-4 p-3 d-none">
           <div class="row g-2">
             <div class="col-6">
               <label for="wlCheckIn" class="form-label small fw-semibold mb-1">Check-in</label>
@@ -180,7 +135,7 @@
           />
         </div>
 
-        <div id="wlGuestPopover" class="wl-popover wl-guest-popover shadow border rounded-4 bg-white p-3 d-none">
+        <div id="wlGuestPopover" class="wl-popover wl-guest-popover shadow border rounded-4 p-3 d-none">
           <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
             <div>
               <div class="fw-semibold small">Adults</div>
@@ -224,11 +179,80 @@
       </button>
     </form>
   </div>
+
+  <nav id="stSide" aria-label="Quick links">
+    <a href="/listings"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
+    <a href="/wishlist"><i class="fa-regular fa-heart" aria-hidden="true"></i>Wishlist</a>
+    <a href="/trips"><i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>Trips</a>
+    <a href="/messages"><i class="fa-regular fa-comment" aria-hidden="true"></i>Messages</a>
+    <a href="/help"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>Help</a>
+  </nav>
+
+  <!-- Right Actions + 3-Line Menu Dropdown -->
+  <div class="wl-header-actions d-flex align-items-center gap-2">
+    <a
+      href="/listings/new?type=home"
+      id="wlBecomeHostBtn"
+      class="d-none"
+    >
+      Become a host
+    </a>
+
+    <div id="wlUserMenu" class="flex-shrink-0">
+      <button
+        type="button"
+        id="wlUserMenuBtn"
+        class="wl-user-pill d-flex align-items-center gap-2 rounded-pill"
+        aria-controls="wlUserDropdown"
+        aria-expanded="false"
+        aria-label="User menu"
+      >
+        <i class="fa-solid fa-bars small"></i>
+        <span class="wl-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
+          <i class="fa-solid fa-user small"></i>
+        </span>
+      </button>
+
+      <!-- Dropdown Menu -->
+      <div id="wlUserDropdown" class="wl-dropdown shadow border rounded-4 py-2 d-none">
+        <a href="/listings?category=experiences" class="wl-dropdown-item d-md-none text-decoration-none">
+          <i class="fa-solid fa-compass"></i>
+          <span>Experiences</span>
+        </a>
+        <a href="/listings?category=services" class="wl-dropdown-item d-md-none text-decoration-none">
+          <i class="fa-solid fa-bell-concierge"></i>
+          <span>Services</span>
+        </a>
+        <button type="button" class="wl-dropdown-item">
+          <i class="fa-solid fa-globe"></i>
+          <span>Languages &amp; currency</span>
+        </button>
+        <button type="button" class="wl-dropdown-item">
+          <i class="fa-regular fa-circle-question"></i>
+          <span>Help Centre</span>
+        </button>
+        <hr class="my-2" />
+        <a href="/listings/new?type=home" id="wlMenuBecomeHost" class="wl-dropdown-item wl-dropdown-host text-decoration-none">
+          <div>
+            <div class="fw-semibold">Become a host</div>
+            <div class="small text-muted">It's easy to start hosting and earn extra income.</div>
+          </div>
+        </a>
+        <hr class="my-2" />
+        <button type="button" class="wl-dropdown-item">Refer a host</button>
+        <button type="button" class="wl-dropdown-item">Find a co-host</button>
+        <hr class="my-2" />
+        <button type="button" id="wlOpenAuthModal" class="wl-dropdown-item fw-semibold">
+          Log in or sign up
+        </button>
+      </div>
+    </div>
+  </div>
 </header>
 
 <!-- Log in or sign up -->
 <div id="wlAuthModal" class="wl-modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="wlAuthModalTitle">
-  <div class="wl-modal-card wl-auth-card rounded-4 bg-white p-4 shadow-lg position-relative">
+  <div class="wl-modal-card wl-auth-card rounded-4 p-4 shadow-lg position-relative">
     <button type="button" id="wlCloseAuthModal" class="wl-modal-close" aria-label="Close">
       <i class="fa-solid fa-xmark"></i>
     </button>

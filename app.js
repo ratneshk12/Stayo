@@ -68,6 +68,7 @@ app.use(cookieParser(cookieSecret));
 app.locals.services = services;
 app.use("/listings/services", serviceRoutes);
 app.use("/listings", listingRoutes);
+app.use("/wishlist", require("./routes/wishlist"));
 
 // Root -> Listings
 app.get("/", (req, res) => {
@@ -107,7 +108,6 @@ app.get("/signup", (req, res) => {
 });
 
 const quickPages = {
-  "/wishlist": ["Wishlist", "Saving listings to a wishlist is not available yet."],
   "/trips": ["Trips", "Trip bookings are not available yet."],
   "/messages": ["Messages", "A shared inbox is not available yet. Check your service requests on the relevant listing."],
   "/help": ["Help", "Choose Stays for homes, Moments for experiences, or Concierge for service requests."],

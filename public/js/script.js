@@ -87,8 +87,10 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
     const previousTab = [...categoryTabs.querySelectorAll(".wl-tab")]
       .find(tab => tab.dataset.tab === (previousCategory || "all"));
     if (from.origin === location.origin && previousTab && previousTab !== selectedTab) {
-      selectedTab.animate({ color: ["#6b6265", "#fff"] }, { duration: 240 });
-      previousTab.animate({ color: ["#fff", "#6b6265"] }, { duration: 120 });
+      const muted = getComputedStyle(previousTab).color;
+      const active = getComputedStyle(selectedTab).color;
+      selectedTab.animate({ color: [muted, active] }, { duration: 240 });
+      previousTab.animate({ color: [active, muted] }, { duration: 120 });
       pill.animate([
         { transform: `translateX(${previousTab.offsetLeft - selectedTab.offsetLeft}px)`, width: `${previousTab.offsetWidth}px` },
         { transform: "translateX(0)", width: `${selectedTab.offsetWidth}px` },
@@ -320,39 +322,56 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
     }
   };
 
-  let anchorTimer;
-  const setCompactState = (nextCompact) => {
-    if (nextCompact === isCompact) return;
-    // Keep the browser from scrolling the page back across the threshold
-    // while the sticky header changes height.
-    const root = document.documentElement;
-    root.classList.add("wl-header-resizing");
-    clearTimeout(anchorTimer);
-    anchorTimer = setTimeout(() => root.classList.remove("wl-header-resizing"), 500);
-    isCompact = nextCompact;
-    wlHeader?.classList.toggle("wl-scrolled", isCompact);
+  if (wlHeader) {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const expandAt = 20;
+    const compactAt = 220;
+    let progress = 0;
+    let ticking = false;
+    let anchorTimer;
 
-    refreshPlaceholders();
-  };
-
-  let ticking = false;
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const y = window.scrollY;
-          const scrollRange = document.documentElement.scrollHeight - window.innerHeight;
-          const canShrink = scrollRange > (wlHeader?.offsetHeight || 0);
-          const nextState = isCompact ? y > 20 : y > 70 && canShrink;
-          setCompactState(nextState);
-          ticking = false;
-        });
-        ticking = true;
+    const updateHeader = () => {
+      ticking = false;
+      const y = window.scrollY;
+      let next = 0;
+      if (desktop.matches && y > expandAt) {
+        if (progress === 1) return;
+        const range = document.documentElement.scrollHeight - window.innerHeight;
+        if (!progress && range <= wlHeader.offsetHeight) return;
+        const end = Math.min(compactAt, range);
+        // Hold the furthest position on the way up. Only reopen near the top.
+        next = Math.max(progress, Math.min(1, (y - expandAt) / (end - expandAt)));
       }
-    },
-    { passive: true }
-  );
+      if (next === progress) return;
+      // Reopening animates the padding. Don't let scroll anchoring push us back past 20px.
+      if (next === 0) {
+        const root = document.documentElement;
+        root.classList.add("wl-header-resizing");
+        clearTimeout(anchorTimer);
+        anchorTimer = setTimeout(() => root.classList.remove("wl-header-resizing"), 500);
+      }
+      progress = next;
+      wlHeader.style.setProperty("--collapse", progress);
+      wlHeader.classList.toggle("wl-shrinking", progress > 0);
+
+      const compact = progress >= 2 / 3;
+      if (compact !== isCompact) {
+        isCompact = compact;
+        wlHeader.classList.toggle("wl-scrolled", isCompact);
+        refreshPlaceholders();
+      }
+    };
+
+    const scheduleHeader = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateHeader);
+    };
+    window.addEventListener("scroll", scheduleHeader, { passive: true });
+    window.addEventListener("resize", scheduleHeader);
+    window.addEventListener("pageshow", scheduleHeader);
+    updateHeader();
+  }
 
   refreshPlaceholders();
 

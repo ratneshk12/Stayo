@@ -1,0 +1,33 @@
+<% for (let listing of allListings) { %>
+  <div class="col<%= listing.image ? '' : ' no-image' %>" data-price="<%= listing.price ?? '' %>">
+    <%- include("../includes/wishlist-heart", { listing }) %>
+    <a href="/listings/<%= listing._id %>" class="listing-link">
+      <div class="card listing-card h-100">
+        <% if (listing.image) { %><div class="img-wrapper">
+          <img
+            src="<%= listing.image && listing.image.url ? listing.image.url : listing.image %>"
+            class="card-img-top"
+            alt="<%= listing.title %>"
+            referrerpolicy="no-referrer"
+          >
+        </div><% } %>
+        <div class="card-body">
+          <div class="listing-title"><%= listing.title %></div>
+          <% if (listing.location || listing.country) { %><div class="listing-location"><%= [listing.location, listing.country].filter(Boolean).join(", ") %></div><% } %>
+          <% const ratings = [...(listing.reviews || []), ...(listing.listingReviews || [])].map(r => r.rating).filter(Number.isFinite); %>
+          <% if (ratings.length) { %><span class="rating d-md-none"><i class="fa-solid fa-star"></i> <%= (ratings.reduce((a,b) => a+b,0)/ratings.length).toFixed(2) %></span><% } %>
+          <% const experienceRating = listing.reviews?.[0]?.rating ?? listing.listingReviews?.[0]?.rating; %>
+          <% if (listing.type === "experience" && experienceRating != null) { %>
+            <div class="listing-location d-none d-md-block"><%= experienceRating %> / 5 <i class="fa-solid fa-star" aria-hidden="true"></i></div>
+          <% } %>
+          <% if (listing.price != null) { %>
+          <div class="listing-price">
+            <b>&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></b>
+            <% if (!listing.type || listing.type === "home") { %><span class="text-muted"><span class="d-md-none"> /</span> night</span><% } %>
+          </div>
+          <% } %>
+        </div>
+      </div>
+    </a>
+  </div>
+<% } %>

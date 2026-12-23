@@ -1,10 +1,11 @@
 <% layout("/layouts/boilerplate") %>
+<% if (isWishlist) block("title", "Wishlist"); %>
 <% if (serviceStay) block("title", `Concierge for ${serviceStay.title}`); %>
 
 <div class="sectionHead d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h3 class="fw-bold mb-1"><%= category === "experiences" ? "Explore experiences" : category === "services" ? "Explore services" : "Explore stays" %></h3>
-    <% if (category === "all" || category === "homes") { %>
+    <h3 class="fw-bold mb-1"><%= isWishlist ? "Wishlist" : category === "experiences" ? "Explore experiences" : category === "services" ? "Explore services" : "Explore stays" %></h3>
+    <% if (!isWishlist && (category === "all" || category === "homes")) { %>
       <p class="text-muted small mb-0">Handpicked homes, villas & getaways</p>
     <% } %>
   </div>
@@ -13,7 +14,7 @@
   <% } else if (category === "services") { %>
     <a href="/listings/new?type=service" class="btn btn-danger btn-sm ms-2">List a service</a>
   <% } %>
-  <% if (allListings.length) { %>
+  <% if (allListings.length || isWishlist) { %>
   <div class="tools d-flex d-md-none">
     <button id="priceSort" aria-label="Sort by price"><i class="fa-solid fa-arrow-down-short-wide"></i></button>
     <button id="toggle" aria-label="List view" aria-pressed="false"><i class="fa-solid fa-list"></i></button>
@@ -21,7 +22,15 @@
   <% } %>
 </div>
 
-<% if (category === "services") { %>
+<% if (isWishlist) { %>
+  <div id="wishlistEmpty" class="text-center py-5" hidden>
+    <i class="fa-regular fa-heart text-danger fs-2 mb-3" aria-hidden="true"></i>
+    <h4 class="fw-bold">Your wishlist is empty</h4>
+    <p class="text-muted">Tap the heart on a listing to save it here.</p>
+    <a href="/listings" class="btn btn-danger px-4">Explore listings</a>
+  </div>
+  <p id="wishlistStatus" role="status" class="text-muted">Loading your wishlist…</p>
+<% } else if (category === "services") { %>
   <% if (serviceStay) { %><p>Services for <strong><%= serviceStay.title %></strong></p><% } %>
   <%- include("../services/cards") %>
   <% if (allListings.length) { %><h4 class="h5 fw-bold mb-3">Service listings</h4><% } %>
@@ -30,39 +39,7 @@
 <% } %>
 
 <div class="gallery row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4">
-  <% for (let listing of allListings) { %>
-    <div class="col" data-price="<%= listing.price ?? '' %>">
-      <button class="heart d-md-none" data-id="<%= listing._id %>" aria-label="Save <%= listing.title %>" aria-pressed="false"><i class="fa-regular fa-heart"></i></button>
-      <a href="/listings/<%= listing._id %>" class="listing-link">
-        <div class="card listing-card h-100">
-          <% if (listing.image) { %><div class="img-wrapper">
-            <img
-              src="<%= listing.image && listing.image.url ? listing.image.url : listing.image %>"
-              class="card-img-top"
-              alt="<%= listing.title %>"
-              referrerpolicy="no-referrer"
-            >
-          </div><% } %>
-          <div class="card-body">
-            <div class="listing-title"><%= listing.title %></div>
-            <% if (listing.location || listing.country) { %><div class="listing-location"><%= [listing.location, listing.country].filter(Boolean).join(", ") %></div><% } %>
-            <% const ratings = [...(listing.reviews || []), ...(listing.listingReviews || [])].map(r => r.rating).filter(Number.isFinite); %>
-            <% if (ratings.length) { %><span class="rating d-md-none"><i class="fa-solid fa-star"></i> <%= (ratings.reduce((a,b) => a+b,0)/ratings.length).toFixed(2) %></span><% } %>
-            <% const experienceRating = listing.reviews?.[0]?.rating ?? listing.listingReviews?.[0]?.rating; %>
-            <% if (listing.type === "experience" && experienceRating != null) { %>
-              <div class="listing-location d-none d-md-block"><%= experienceRating %> / 5 <i class="fa-solid fa-star" aria-hidden="true"></i></div>
-            <% } %>
-            <% if (listing.price != null) { %>
-            <div class="listing-price">
-              <b>&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></b>
-              <% if (!listing.type || listing.type === "home") { %><span class="text-muted"><span class="d-md-none"> /</span> night</span><% } %>
-            </div>
-            <% } %>
-          </div>
-        </div>
-      </a>
-    </div>
-  <% } %>
+  <%- include("./cards", { allListings }) %>
 </div>
 
 <p id="emptyResults" hidden role="status">No matching listings.</p>

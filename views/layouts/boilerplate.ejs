@@ -14,6 +14,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="/js/theme.js"></script>
   <title><%= block("title").toString() || selectedTab.label %></title>
   <link rel="icon" href="/images/stayo-icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/images/stayo-app.png" />
@@ -41,14 +42,6 @@
   <!-- Header / Navbar -->
   <%- include("../includes/navbar.ejs", { categoryTabs, selectedTab, activeCategory }) %>
 
-  <nav id="stSide" aria-label="Quick links">
-    <a href="/listings"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
-    <a href="/wishlist"><i class="fa-regular fa-heart" aria-hidden="true"></i>Wishlist</a>
-    <a href="/trips"><i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>Trips</a>
-    <a href="/messages"><i class="fa-regular fa-comment" aria-hidden="true"></i>Messages</a>
-    <a href="/help"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>Help</a>
-  </nav>
-
   <!-- Main Content -->
   <main class="container flex-grow-1">
     <% if (typeof flash !== "undefined") { %>
@@ -63,5 +56,6 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/js/script.js"></script>
   <script src="/js/mobile.js"></script>
+  <script src="/js/wishlist.js"></script>
 </body>
 </html>

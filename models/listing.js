@@ -17,6 +17,7 @@ const reviewSchema = new Schema({
 }, { _id: false });
 
 const listingSchema = new Schema({
+  chatHostKey: { type: String, immutable: true, select: false },
   type: { type: String, enum: ["home", "experience", "service"], default: "home" },
   serviceCategory: { type: String, enum: [...services.keys()] },
   serviceCapacity: { type: Number, min: 1, max: 10000, validate: Number.isInteger },
@@ -80,7 +81,7 @@ listingSchema.virtual("listingReviews", {
 });
 
 listingSchema.statics.findWithServiceRequests = async function (id, browserKey) {
-  const listing = await this.findById(id);
+  const listing = await this.findById(id).select("+chatHostKey");
   if (listing && browserKey && (!listing.type || listing.type === "home")) {
     await listing.populate({
       path: "stayRequests",

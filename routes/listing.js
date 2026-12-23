@@ -8,6 +8,7 @@ const ExpressError = require("../utils/ExpressError");
 const wrapAsync = require("../utils/wrapAsync");
 const { browserKey, browserToken, rememberBrowser, newBrowserToken } = require("../utils/service-request-browser");
 const { redirectWithFlash } = require("../utils/notices");
+const { chatKey, ensureChatKey, listingHost } = require("../utils/chatIdentity");
 
 const router = express.Router();
 
@@ -29,6 +30,14 @@ router.use("/:id/reviews", require("./review"));
 
 // Index Route - All Listings
 router.get("/", wrapAsync(async (req, res) => {
+  // Keep the original mobile Wishlist link working.
+  if (req.query.saved === "1") {
+    const params = new URLSearchParams();
+    for (const name of ["q", "max"]) {
+      if (typeof req.query[name] === "string") params.set(name, req.query[name]);
+    }
+    return res.redirect(params.size ? "/wishlist?" + params : "/wishlist");
+  }
   const filters = new Map([
     ["homes", { $or: [{ type: "home" }, { type: { $exists: false } }] }],
     ["experiences", { type: "experience" }],
@@ -49,7 +58,7 @@ router.get("/", wrapAsync(async (req, res) => {
       path: "listingReviews", select: "listing rating initial",
     });
   }
-  res.render("listings/index", { allListings, category, serviceStay });
+  res.render("listings/index", { allListings, category, serviceStay, isWishlist: false });
 }));
 
 // New Route - Form to create listing
@@ -65,7 +74,7 @@ router.get("/:id", wrapAsync(async (req, res) => {
   const key = browserKey(browserToken(req));
   const listing = await Listing.findWithServiceRequests(id, key);
   if (!listing) return missingListing(req, res);
-  if (key) res.set("Cache-Control", "private, no-store");
+  res.set("Cache-Control", "private, no-store");
   await listing.populate({
     path: "listingReviews", select: `listing comment rating photo.contentType${key ? " +browserKey" : ""}`,
     options: { sort: { createdAt: -1, _id: -1 } },
@@ -76,11 +85,16 @@ router.get("/:id", wrapAsync(async (req, res) => {
       if (review.browserKey === key) ownedReviewIds.add(review.id);
     }
   }
-  res.render("listings/show", { listing, ownedReviewIds, serviceRequests: listing.stayRequests ?? [] });
+  const host = listingHost(req, listing);
+  res.render("listings/show", {
+    listing, ownedReviewIds, serviceRequests: listing.stayRequests ?? [],
+    canMessage: Boolean(host), isChatHost: host === chatKey(req),
+  });
 }));
 
 async function addListing(req, res) {
   const listing = res.locals.validatedListing;
+  listing.chatHostKey = ensureChatKey(req, res);
   await listing.save();
   const destination = listing.type === "service" ? "/listings?category=services" : "/listings";
   return redirectWithFlash(req, res, destination, "success", "Listing published successfully.");
@@ -91,7 +105,7 @@ router.post("/", validateListing, wrapAsync(addListing));
 router.post("/experiences", readReviewForm, wrapAsync(async (req, res) => {
   const title = readExperienceTitle(req.body?.experience?.title);
   const review = readReview(req.body?.review);
-  const listing = new Listing({ type: "experience", title });
+  const listing = new Listing({ type: "experience", title, chatHostKey: ensureChatKey(req, res) });
   await listing.validate();
   const token = browserToken(req) ?? newBrowserToken();
   const savedReview = await Review.create({

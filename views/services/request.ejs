@@ -12,7 +12,10 @@
         <% for (const offering of offerings) { %>
           <div class="col">
             <section class="card h-100 p-3">
-              <h4 class="h6 fw-bold"><%= offering.title %></h4>
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <h4 class="h6 fw-bold text-break mb-0"><%= offering.title %></h4>
+                <%- include("../includes/wishlist-heart", { listing: offering }) %>
+              </div>
               <p class="small text-break mb-1" style="white-space: pre-line"><%= offering.description %></p>
               <% if (serviceKey === "events" && offering.serviceCapacity) { %><p class="small mb-1">Capacity <%= offering.serviceCapacity %> guests</p><% } %>
               <% if (serviceKey === "events" && offering.servicePackage) { %><p class="small text-break mb-0" style="white-space: pre-line"><%= offering.servicePackage %></p><% } %>

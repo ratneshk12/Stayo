@@ -1,0 +1,74 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", "Messages") %>
+
+<section id="messages" aria-label="Messages">
+  <div class="chat-notice" role="alert" hidden>
+    <span></span>
+    <button type="button" class="btn btn-link btn-sm">Try again</button>
+  </div>
+
+  <div class="chat-layout">
+    <section class="chat-inbox" aria-labelledby="inboxHeading">
+      <h1 id="inboxHeading">Messages</h1>
+      <div id="threadList">
+        <p class="m-4 text-muted" role="status">Loading conversations…</p>
+      </div>
+      <div class="chat-hint" id="emptyInbox" hidden>
+        <i class="fa-regular fa-comments" aria-hidden="true"></i>
+        <h2>No messages yet</h2>
+        <p>Open a listing and select Message host to start a conversation.</p>
+        <a href="/listings" class="btn btn-danger rounded-pill px-4">Explore listings</a>
+      </div>
+    </section>
+
+    <div class="chat-hint" id="chooseThread" hidden>
+      <i class="fa-regular fa-message" aria-hidden="true"></i>
+      <h2>Select a conversation</h2>
+      <p>Choose a chat to read messages and reply.</p>
+    </div>
+
+    <section id="activeChat" aria-labelledby="chatName" hidden>
+      <div class="chat-heading">
+        <a href="/messages" id="chatBack" aria-label="Back to messages"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
+        <span class="chat-avatar" aria-hidden="true"></span>
+        <div class="chat-details">
+          <h2 id="chatName"></h2>
+          <a id="chatListing"></a>
+        </div>
+      </div>
+      <div class="chat-history" tabindex="0" aria-label="Message history">
+        <button class="btn btn-link btn-sm" id="olderMessages" type="button" hidden>Load older messages</button>
+        <div class="chat-hint" id="startChat" hidden>
+          <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
+          <h2>Message the host</h2>
+          <p>Ask about availability, amenities or anything else before your stay.</p>
+        </div>
+        <div id="messageLog" role="log" aria-label="Conversation" aria-relevant="additions"></div>
+      </div>
+      <form id="chatForm">
+        <input id="messageName" maxlength="50" autocomplete="given-name" aria-label="Your name (optional)" placeholder="Your name (optional)" hidden>
+        <div class="chat-composer">
+          <textarea id="messageText" aria-label="Message" rows="1" maxlength="2000" required placeholder="Write a message…"></textarea>
+          <button type="submit" id="sendMessage" aria-label="Send message" disabled>
+            <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>
+
+<template id="threadTemplate">
+  <a class="thread-link">
+    <span class="chat-avatar" aria-hidden="true"></span>
+    <span class="chat-details">
+      <strong></strong>
+      <span class="thread-title"></span>
+      <span class="thread-preview"></span>
+    </span>
+    <span class="thread-meta">
+      <time></time>
+      <span class="thread-unread" hidden></span>
+    </span>
+  </a>
+</template>

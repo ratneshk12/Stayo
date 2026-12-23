@@ -105,6 +105,29 @@ test("category tabs keep the selected listing filter when searching", async () =
   }
 });
 
+test("wishlist renders only saved listings, once each in the requested order", async t => {
+  const fixtures = await Listing.insertMany([home, { type: "experience", title: "Lake walk" }, { ...home, title: "Other stay" }]);
+  t.after(async () => Listing.deleteMany({ _id: { $in: fixtures.map(item => item._id) } }));
+  const [stay, walk] = fixtures;
+  const heartIds = html => [...html.matchAll(/<button\b(?=[^>]*class="[^"]*\bheart\b)[^>]*data-id="([^"]+)"/g)]
+    .map(match => match[1]);
+
+  const page = await (await request("/wishlist", 200)).text();
+  assert.match(page, /<title>Wishlist<\/title>/);
+  assert.deepEqual(heartIds(page), []);
+  assert.equal((await request("/listings?saved=1", 302)).headers.get("location"), "/wishlist");
+  assert.ok(heartIds(await (await request("/listings", 200)).text()).includes(stay.id));
+  assert.deepEqual(heartIds(await (await request("/listings/" + stay.id, 200)).text()), [stay.id]);
+
+  const items = (ids, status) => request("/wishlist/items", status, { method: "POST", json: { ids } });
+  const missing = new mongoose.Types.ObjectId().toString();
+  const cards = await (await items([walk.id, missing, stay.id, walk.id], 200)).text();
+  assert.doesNotMatch(cards, /<html\b/i);
+  assert.deepEqual(heartIds(cards), [walk.id, stay.id]);
+  await items([stay.id, "invalid"], 400);
+  await items(stay.id, 400);
+});
+
 test("listing titles are escaped on detail, edit and stay services pages", async () => {
   const listing = await Listing.create({ ...home, title: "Lake & <Hill>" });
   const url = "/listings/" + listing.id;
@@ -137,7 +160,7 @@ test("listing CRUD flashes once in the originating session, only on the target p
   const created = await request("/listings", 303, { method: "POST", json: { listing: home } });
   const cookie = signedCookie(created, "stayo.sid");
   assert.doesNotMatch(created.headers.get("set-cookie"), /listingNotice|published/);
-  const expires = created.headers.get("set-cookie").match(/Expires=([^;]+)/)[1];
+  const expires = created.headers.getSetCookie().find(line => line.startsWith("stayo.sid=")).match(/Expires=([^;]+)/)[1];
   assert.ok(Math.abs(Date.parse(expires) - Date.now() - 7 * 86400000) < 60000);
   const sessionId = decodeURIComponent(cookie.split("=")[1]).slice(2).split(".")[0];
   const session = await mongoose.connection.collection("sessions").findOne({ _id: sessionId });

@@ -1,8 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" shape-rendering="geometricPrecision">
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="38" viewBox="0 0 110 38" shape-rendering="geometricPrecision">
   <title>stayo</title>
-  <path transform="scale(.064) translate(-220 -88)" fill="none" stroke="#BC1749" stroke-width="54" stroke-linejoin="round" d="M448 154 Q478 131 508 154 L649 260 Q681 284 681 319 V446 Q681 510 589 564 Q546 589 546 555 V452 A68 68 0 0 0 410 452 V555 Q410 589 367 564 Q275 510 275 446 V319 Q275 284 307 260Z"/>
-  <!-- Filled letterforms aligned to the navbar's 124 x 36 pixel grid. -->
-  <g fill="#1F1A1C" fill-rule="evenodd">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg > path { stroke: #ff81a4; }
+      g { fill: #f6f4f5; }
+      circle { stroke: #f6f4f5; }
+    }
+  </style>
+  <path transform="translate(18 19) scale(.074) translate(-478 -360)" fill="none" stroke="#BC1749" stroke-width="42" stroke-linejoin="round" d="M448 154 Q478 131 508 154 L649 260 Q681 284 681 319 V446 Q681 510 589 564 Q546 589 546 555 V452 A68 68 0 0 0 410 452 V555 Q410 589 367 564 Q275 510 275 446 V319 Q275 284 307 260Z"/>
+  <g transform="translate(10.5 4.5) scale(.8)" fill="#1F1A1C" fill-rule="evenodd">
     <path d="M46.1 9C48.66 9 50.93 9.83 52.33 11.29A1.81 1.81 0 0 1 49.75 13.81C48.9 12.98 47.68 12.5 46.04 12.5C44.12 12.5 43.07 13.23 43.07 14.32C43.07 17.17 53.25 15.44 53.25 21.5C53.25 24.93 50.28 27 46.16 27C43.33 27 40.97 26.07 39.56 24.47A1.85 1.85 0 0 1 42.31 22C43.25 23.03 44.59 23.5 46.32 23.5C48.3 23.5 49.41 22.82 49.41 21.64C49.41 18.64 39.36 20.57 39.36 14.38C39.36 11.08 42.06 9 46.1 9Z"/>
     <path d="M58 6a2 2 0 0 1 4 0v3h3a2 2 0 0 1 0 4h-3v7.6c0 1.73.81 2.47 3.1 2.3a2 2 0 0 1 .3 3.98C60.6 27.24 58 24.94 58 20.6V13h-1a2 2 0 0 1 0-4h1Z"/>
     <path d="M82 11C80.66 9.71 78.91 9 76.83 9C72.06 9 68.4 12.94 68.4 18S72.06 27 76.83 27C78.91 27 80.66 26.29 82 25a2 2 0 0 0 4 0V11a2 2 0 0 0-4 0ZM77.2 13c2.75 0 4.8 2.14 4.8 5s-2.05 5-4.8 5-4.8-2.14-4.8-5 2.05-5 4.8-5Z"/>
