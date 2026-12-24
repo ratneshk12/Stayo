@@ -1,0 +1,29 @@
+<% const nextPath = typeof returnTo === "string" && /^\/(?![\/\\])/.test(returnTo) ? returnTo : ""; %>
+<form action="/login" method="POST" class="needs-validation">
+  <% if (nextPath) { %>
+    <input type="hidden" name="returnTo" value="<%= nextPath %>" />
+  <% } %>
+  <div class="mb-3">
+    <label for="<%= idPrefix %>contact" class="form-label fw-medium small">Phone number or email</label>
+    <input type="text" id="<%= idPrefix %>contact" name="contact" class="form-control rounded-3 py-2"
+      autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
+    <div class="invalid-feedback">Enter your phone number or email.</div>
+  </div>
+  <div class="mb-3">
+    <label for="<%= idPrefix %>password" class="form-label fw-medium small">Password</label>
+    <input type="password" id="<%= idPrefix %>password" name="password" class="form-control rounded-3 py-2"
+      autocomplete="current-password" maxlength="128" required />
+    <div class="invalid-feedback">Enter your password.</div>
+  </div>
+  <div class="form-check mb-3 small">
+    <input class="form-check-input" type="checkbox" id="<%= idPrefix %>rememberMe" name="rememberMe" />
+    <label class="form-check-label" for="<%= idPrefix %>rememberMe">Remember me</label>
+  </div>
+  <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold rounded-3">Log in</button>
+</form>
+<%- include("./_alternatives", { nextPath }) %>
+
+<p class="text-center text-muted small mt-4 mb-0">
+  Don't have an account?
+  <a href="/signup<%= nextPath ? '?returnTo=' + encodeURIComponent(nextPath) : '' %>" class="fw-semibold">Sign up</a>
+</p>

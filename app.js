@@ -12,11 +12,13 @@ const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URL ||
   (process.env.VERCEL || process.env.NODE_ENV === "production" ? null : localDatabase);
 const cookieSecret = require("./config/cookieSecret");
 const sessionOptions = require("./config/session");
-const { flashLocals, redirectWithFlash } = require("./utils/notices");
+const { flashLocals } = require("./utils/notices");
+const passport = require("./config/passport");
+const { accountLocals, sameOrigin } = require("./middleware/auth");
 const ExpressError = require("./utils/ExpressError");
 const services = require("./config/services");
 const serviceRoutes = require("./routes/services");
-const listingRoutes = require("./routes/listing");
+const { router: listingRoutes, showListings } = require("./routes/listing");
 
 app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
@@ -61,55 +63,36 @@ app.use(async (req, res, next) => {
   }
   next();
 });
+app.use(sameOrigin);
 app.use(session(sessionOptions));
+app.use(passport.initialize());
+app.use(passport.session());
+app.use(accountLocals);
 app.use(flash());
 app.use(flashLocals);
 app.use(cookieParser(cookieSecret));
 app.locals.services = services;
+const providers = require("./config/authProviders");
+app.locals.authProviders = {
+  get google() { return Boolean(providers.google); },
+  get sendCode() { return Boolean(providers.sendCode); },
+};
+app.get("/", showListings);
 app.use("/listings/services", serviceRoutes);
 app.use("/listings", listingRoutes);
 app.use("/wishlist", require("./routes/wishlist"));
-
-// Root -> Listings
-app.get("/", (req, res) => {
-  res.redirect("/listings");
-});
+app.use("/messages", require("./routes/messages"));
 
 // About Page
 app.get("/about", (req, res) => {
   res.render("pages/about");
 });
 
-// Login & Signup Pages
-app.get("/login", (req, res) => {
-  res.render("users/login");
-});
-
-app.post("/login", (req, res) => {
-  const { username, password, contact } = req.body ?? {};
-  if (typeof contact === "string" && contact.trim() && username === undefined && password === undefined) {
-    return res.redirect("/listings");
-  }
-  if (typeof username !== "string" || !username.trim() ||
-      typeof password !== "string" || !password.trim()) {
-    const message = "Please enter your username and password.";
-    if (!req.is("application/json") && req.accepts(["html", "json"]) === "html") {
-      return redirectWithFlash(req, res, "/login", "error", message);
-    }
-    return res.status(400).render("users/login", { error: message });
-  }
-  // Yahan Passport / auth logic laga sakte ho
-  console.log("Login attempt:", username);
-  res.redirect("/listings");
-});
-
-app.get("/signup", (req, res) => {
-  throw new ExpressError(501, "Sign-up is currently unavailable.");
-});
+app.use(require("./routes/users"));
+app.use("/account/photo", require("./routes/avatar"));
 
 const quickPages = {
   "/trips": ["Trips", "Trip bookings are not available yet."],
-  "/messages": ["Messages", "A shared inbox is not available yet. Check your service requests on the relevant listing."],
   "/help": ["Help", "Choose Stays for homes, Moments for experiences, or Concierge for service requests."],
 };
 for (const [url, [title, description]] of Object.entries(quickPages)) {
@@ -134,7 +117,7 @@ app.use((err, req, res, next) => {
   } else if (err.status >= 400 && err.status < 500) {
     statusCode = err.status;
     message = err.type === "entity.too.large" && req.is("multipart/form-data")
-      ? "Review photos must be 5 MB or smaller."
+      ? "Photos must be 5 MB or smaller."
       : "The request could not be processed.";
   } else {
     console.error(err);

@@ -1,0 +1,30 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", "Email verification") %>
+<div class="row justify-content-center py-4">
+  <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+    <div class="card shadow-sm rounded-4 p-4">
+      <h1 class="h4 fw-bold mb-3"><%= verifying ? "Enter your code" : "Verify your email" %></h1>
+      <% if (verifying) { %>
+        <form method="post" action="/auth/otp/verify">
+          <label for="code" class="form-label">Six-digit code</label>
+          <input id="code" name="code" class="form-control py-2" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+          <p class="form-text">Your code expires in 5 minutes. You have up to 5 attempts.</p>
+          <button class="btn btn-danger w-100 py-2">Verify and continue</button>
+        </form>
+        <a class="text-center mt-3" href="/auth/otp">Request a new code</a>
+      <% } else { %>
+        <form method="post" action="/auth/otp">
+          <input type="hidden" name="returnTo" value="<%= returnTo %>">
+          <% if (currentUser) { %>
+            <p>Verify your account email to enable sign-in by code.</p>
+          <% } else { %>
+            <label for="otpEmail" class="form-label">Email address</label>
+            <input type="email" id="otpEmail" name="email" class="form-control py-2 mb-3" autocomplete="email" maxlength="254" required>
+            <p class="form-text">New to Stayo? Verifying your code creates an account. Existing members can enable OTP in the account menu.</p>
+          <% } %>
+          <button class="btn btn-danger w-100 py-2" <%= authProviders.sendCode ? "" : "disabled" %>>Send code</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+<div class="d-flex gap-3 align-items-center small text-muted my-2">
+  <hr class="flex-grow-1">or<hr class="flex-grow-1">
+</div>
+<div class="d-grid gap-2">
+  <form method="post" action="/auth/google">
+    <input type="hidden" name="returnTo" value="<%= nextPath %>">
+    <button type="submit" class="btn btn-outline-secondary rounded-3 w-100 py-2" <%= authProviders.google ? "" : "disabled" %>>
+      <i class="fa-brands fa-google me-2" aria-hidden="true"></i>Continue with Google
+    </button>
+  </form>
+  <a class="btn btn-outline-secondary rounded-3 py-2 <%= authProviders.sendCode ? '' : 'disabled' %>"
+     href="/auth/otp?returnTo=<%= encodeURIComponent(nextPath) %>" aria-disabled="<%= !authProviders.sendCode %>">
+    <i class="fa-regular fa-envelope me-2" aria-hidden="true"></i>Continue with email OTP
+  </a>
+  <% if (!authProviders.google || !authProviders.sendCode) { %>
+    <small class="text-muted text-center"><%= !authProviders.google && !authProviders.sendCode ? "Google and email OTP are" : !authProviders.google ? "Google sign-in is" : "Email OTP is" %> currently unavailable.</small>
+  <% } %>
+</div>

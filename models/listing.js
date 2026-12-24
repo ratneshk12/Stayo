@@ -17,6 +17,8 @@ const reviewSchema = new Schema({
 }, { _id: false });
 
 const listingSchema = new Schema({
+  // Listings created before accounts remain viewable without an owner.
+  owner: { type: Schema.Types.ObjectId, ref: "User", immutable: true },
   chatHostKey: { type: String, immutable: true, select: false },
   type: { type: String, enum: ["home", "experience", "service"], default: "home" },
   serviceCategory: { type: String, enum: [...services.keys()] },
@@ -93,7 +95,7 @@ listingSchema.statics.findWithServiceRequests = async function (id, browserKey) 
   return listing;
 };
 
-// findByIdAndDelete() triggers this hook with the deleted listing.
+// Only clean up linked records when the owner-filtered delete succeeded.
 listingSchema.post("findOneAndDelete", async function (listing) {
   if (!listing) return;
 

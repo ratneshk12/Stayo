@@ -181,10 +181,16 @@
   </div>
 
   <nav id="stSide" aria-label="Quick links">
-    <a href="/listings"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
+    <a href="/"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
     <a href="/wishlist"><i class="fa-regular fa-heart" aria-hidden="true"></i>Wishlist</a>
     <a href="/trips"><i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>Trips</a>
-    <a href="/messages"><i class="fa-regular fa-comment" aria-hidden="true"></i>Messages</a>
+    <a href="/messages">
+      <span class="message-icon">
+        <i class="fa-regular fa-comment" aria-hidden="true"></i>
+        <span id="messageUnread" hidden></span>
+      </span>
+      Messages
+    </a>
     <a href="/help"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>Help</a>
   </nav>
 
@@ -208,13 +214,19 @@
         aria-label="User menu"
       >
         <i class="fa-solid fa-bars small"></i>
-        <span class="wl-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
-          <i class="fa-solid fa-user small"></i>
-        </span>
+        <%- include("./avatar", { preview: false }) %>
       </button>
 
       <!-- Dropdown Menu -->
+      <% const signedIn = typeof currentUser !== "undefined" && currentUser; %>
       <div id="wlUserDropdown" class="wl-dropdown shadow border rounded-4 py-2 d-none">
+        <% if (signedIn) { %>
+          <div class="px-3 py-2 fw-semibold text-break"><%= /^guest_[a-f0-9]{12}$/.test(currentUser.username) ? "My account" : currentUser.username %></div>
+          <a class="wl-dropdown-item text-decoration-none" href="/account/photo">
+            <i class="fa-solid fa-camera" aria-hidden="true"></i>Profile photo
+          </a>
+          <hr class="my-2" />
+        <% } %>
         <a href="/listings?category=experiences" class="wl-dropdown-item d-md-none text-decoration-none">
           <i class="fa-solid fa-compass"></i>
           <span>Experiences</span>
@@ -242,49 +254,41 @@
         <button type="button" class="wl-dropdown-item">Refer a host</button>
         <button type="button" class="wl-dropdown-item">Find a co-host</button>
         <hr class="my-2" />
-        <button type="button" id="wlOpenAuthModal" class="wl-dropdown-item fw-semibold">
-          Log in or sign up
-        </button>
+        <% if (signedIn) { %>
+          <% if (currentUser.googleName) { %>
+            <div class="px-3 py-2 fw-semibold text-break" dir="auto"><%= currentUser.googleName %></div>
+          <% } else if (authProviders.google) { %>
+            <form action="/auth/google" method="POST">
+              <button class="wl-dropdown-item" type="submit"><%= currentUser.googleId ? "Refresh Google profile" : "Link Google account" %></button>
+            </form>
+          <% } %>
+          <% if (authProviders.sendCode) { %>
+            <a class="wl-dropdown-item text-decoration-none" href="/auth/otp">Enable email OTP</a>
+          <% } %>
+          <form action="/logout" method="POST">
+            <button type="submit" class="wl-dropdown-item fw-semibold">Log out</button>
+          </form>
+        <% } else { %>
+          <button type="button" id="wlOpenAuthModal" class="wl-dropdown-item fw-semibold"
+            aria-haspopup="dialog" aria-controls="wlAuthModal">
+            Log in or sign up
+          </button>
+        <% } %>
       </div>
     </div>
   </div>
 </header>
 
+<% if (!signedIn) { %>
 <!-- Log in or sign up -->
 <div id="wlAuthModal" class="wl-modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="wlAuthModalTitle">
-  <div class="wl-modal-card wl-auth-card rounded-4 p-4 shadow-lg position-relative">
+  <div class="wl-modal-card wl-auth-card rounded-4 p-3 p-sm-4 shadow-lg position-relative mh-100 overflow-auto">
     <button type="button" id="wlCloseAuthModal" class="wl-modal-close" aria-label="Close">
-      <i class="fa-solid fa-xmark"></i>
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
 
-    <h5 id="wlAuthModalTitle" class="text-center fw-bold border-bottom pb-3 mb-4">Log in or sign up</h5>
-
-    <form action="/login" method="POST" class="mb-3 needs-validation">
-      <div class="mb-3">
-        <input
-          type="text"
-          name="contact"
-          class="form-control form-control-lg rounded-3 fs-6"
-          placeholder="Phone number or email"
-          aria-describedby="wlContactFeedback"
-          required
-        />
-        <div id="wlContactFeedback" class="invalid-feedback">Please enter your phone number or email.</div>
-      </div>
-      <button type="submit" class="btn btn-danger w-100 py-2 rounded-3 fw-semibold">
-        Continue
-      </button>
-    </form>
-
-    <div class="text-center text-muted small my-3">or</div>
-
-    <div class="d-grid gap-2">
-      <button type="button" class="btn btn-outline-dark py-2 rounded-3 fw-medium">
-        <i class="fa-brands fa-google me-2"></i> Continue with Google
-      </button>
-      <button type="button" class="btn btn-outline-dark py-2 rounded-3 fw-medium">
-        <i class="fa-brands fa-apple me-2"></i> Continue with Apple
-      </button>
-    </div>
+    <h2 id="wlAuthModalTitle" class="h5 text-center fw-bold border-bottom px-4 pb-3 mb-3">Log in or sign up</h2>
+    <%- include("../users/_login-form", { idPrefix: "wlAuth-" }) %>
   </div>
 </div>
+<% } %>

@@ -41,7 +41,6 @@
     threadId = id;
     history.replaceState(null, "", "/messages?thread=" + encodeURIComponent(id));
     name.hidden = $("#startChat").hidden = true;
-    $("#startChat").hidden = true;
   }
 
   function setIdentity(node, thread) {
@@ -214,8 +213,5 @@
   older.addEventListener("click", loadOlder);
   historyView.addEventListener("scroll", markRead, { passive: true });
   window.addEventListener("messages:change", refresh);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refresh();
-  });
   refresh();
 })();

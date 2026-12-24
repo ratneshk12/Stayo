@@ -8,6 +8,7 @@
   const currentCategory = typeof category === "undefined" ? "all" : category;
   const selectedTab = categoryTabs.find(tab => tab.key === currentCategory) || categoryTabs[0];
   const activeCategory = selectedTab.key;
+  const showMessages = typeof isMessages !== "undefined" && isMessages;
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,6 +16,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="/js/theme.js"></script>
+  <script src="/js/account-session.js" defer<% if (typeof flash !== "undefined" && flash.accountChanged) { %> data-changed<% } %>></script>
   <title><%= block("title").toString() || selectedTab.label %></title>
   <link rel="icon" href="/images/stayo-icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/images/stayo-app.png" />
@@ -36,6 +38,12 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/mobile.css">
+  <% if (typeof flash !== "undefined" && (flash.success?.length || flash.error?.length)) { %>
+    <link rel="stylesheet" href="/css/flash.css">
+  <% } %>
+  <% if (showMessages) { %>
+    <link rel="stylesheet" href="/css/messages.css">
+  <% } %>
 </head>
 <body class="d-flex flex-column min-vh-100">
   
@@ -57,5 +65,9 @@
   <script src="/js/script.js"></script>
   <script src="/js/mobile.js"></script>
   <script src="/js/wishlist.js"></script>
+  <% if (showMessages) { %>
+    <script src="/js/messages.js"></script>
+  <% } %>
+  <script src="/js/message-updates.js"></script>
 </body>
 </html>

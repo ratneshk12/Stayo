@@ -1,0 +1,21 @@
+<% layout("/layouts/boilerplate") %>
+<% block("title", "Profile photo") %>
+<div class="row justify-content-center py-4">
+  <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+    <section class="card shadow-sm rounded-4 p-4 text-center">
+      <h1 class="h4 fw-bold mb-3">Profile photo</h1>
+      <div class="mb-3"><%- include("../includes/avatar", { preview: true }) %></div>
+      <form method="post" action="/account/photo" enctype="multipart/form-data">
+        <label for="photo" class="form-label">Choose a new photo</label>
+        <input type="file" class="form-control" name="photo" id="photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="photoHint">
+        <p class="form-text" id="photoHint">JPG, PNG or WebP up to 5 MB. Your photo will be cropped to a circle.</p>
+        <button class="btn btn-danger rounded-3 w-100 py-2" type="submit">Save photo</button>
+      </form>
+      <% if (currentUser.avatarVersion) { %>
+        <form method="post" action="/account/photo/remove" class="mt-2">
+          <button type="submit" class="btn btn-link"><%= currentUser.googlePhoto ? "Use Google photo instead" : "Remove photo" %></button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+</div>

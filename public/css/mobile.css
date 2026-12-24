@@ -57,7 +57,7 @@ main.container:has(.gallery){padding:11px 16px 32px}
  #wlCategoryTabs .wl-tab{width:100%;min-width:0;font-size:clamp(10px,3vw,12px);align-items:center;background:none}
  #wlCategoryTabs .wl-tab-pill{background:#bc1749}
  #stSide{inset:auto 0 0;transform:none;flex-direction:row;background:var(--bs-body-bg);padding:5px 5px calc(5px + env(safe-area-inset-bottom));gap:0;align-items:center;border-top:1px solid var(--border-light)}
- #stSide a{flex:1;min-width:0;padding:7px 0;font-size:clamp(9px,2.6vw,11px)}
+ #stSide > a{flex:1;min-width:0;padding:7px 0;font-size:clamp(9px,2.6vw,11px)}
  #stSide #wlUserMenuBtn{flex-direction:row;padding:4px 5px 4px 10px;gap:7px!important;border:1px solid var(--border-light)!important;box-shadow:none;color:var(--bs-link-color)}
  #stSide .wl-avatar{width:28px;height:28px}
  #stSide .wl-avatar i{font-size:14px}
@@ -84,8 +84,8 @@ main.container:has(.gallery){padding:11px 16px 32px}
 }
 @media(max-width:767.98px){
  #stSide{min-height:calc(67px + env(safe-area-inset-bottom))}
- #stSide a{font-weight:600;padding:8px 0;line-height:16px}
- #stSide a i{font-size:18px}
+ #stSide > a{font-weight:600;padding:8px 0;line-height:16px}
+ #stSide > a i{font-size:18px}
  .gallery:not(.list) .listing-price{line-height:22px}
  .gallery:not(.list) .listing-title{letter-spacing:-.28px}
  .gallery:not(.list) .heart:before{content:"";position:absolute}

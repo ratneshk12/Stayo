@@ -69,7 +69,7 @@ test("stayo keeps the original city until a signed change is verified", async (t
     return response.headers.getSetCookie().find(line => line.startsWith(name + "="))?.split(";")[0];
   }
 
-  const menu = await (await fetch(new URL("/listings/new", base))).text();
+  const menu = await (await fetch(new URL("/about", base))).text();
   assert.match(menu, /id="wlUserDropdown"/);
   assert.doesNotMatch(menu, /Test cookies|href="\/cookies\b/i);
   const initial = await request("");

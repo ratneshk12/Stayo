@@ -18,15 +18,15 @@ async function issueCode() {
 async function redeem(req, res) {
   res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   const { code } = req.params;
-  if (req.method !== "GET" || !localDemo(req) ||
-      !["localhost", "127.0.0.1", "[::1]"].includes(req.hostname) ||
-      !["localhost", "127.0.0.1", "::1"].includes(mongoose.connection.host) ||
-      !/^[a-f0-9]{64}$/.test(code)) {
+  if (req.method !== "GET" || !localDemo(req) || !/^[a-f0-9]{64}$/.test(code)) {
     return res.sendStatus(404);
   }
 
   const current = chatKey(req);
   const token = demoToken();
+  if (req.user) {
+    return res.status(409).send("Open this demo link in a separate signed-out browser profile.");
+  }
   if (current && current !== browserKey(token)) {
     const [listing, thread] = await Promise.all([
       Listing.exists({ chatHostKey: current }),

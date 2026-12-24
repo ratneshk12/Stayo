@@ -14,6 +14,7 @@ const reviewPhotoSchema = new mongoose.Schema({
 
 const reviewSchema = new mongoose.Schema({
   listing: { type: mongoose.Schema.Types.ObjectId, ref: "Listing", required: true },
+  author: { type: mongoose.Schema.Types.ObjectId, ref: "User", immutable: true },
   comment: { type: String, required: true, trim: true, maxlength: 500 },
   rating: {
     type: Number,

@@ -2,11 +2,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Listing = require("../models/listing");
 const Review = require("../models/review");
+const { requireLogin, requireOwner } = require("../middleware/auth");
 const readReviewForm = require("../middleware/readReviewForm");
 const { validateListing, readReview, readExperienceTitle } = require("../schema");
 const ExpressError = require("../utils/ExpressError");
 const wrapAsync = require("../utils/wrapAsync");
-const { browserKey, browserToken, rememberBrowser, newBrowserToken } = require("../utils/service-request-browser");
+const { browserKey, browserToken } = require("../utils/service-request-browser");
 const { redirectWithFlash } = require("../utils/notices");
 const { chatKey, ensureChatKey, listingHost } = require("../utils/chatIdentity");
 
@@ -28,8 +29,8 @@ router.param("id", (req, res, next, id) => {
 
 router.use("/:id/reviews", require("./review"));
 
-// Index Route - All Listings
-router.get("/", wrapAsync(async (req, res) => {
+// Shared by the homepage and the listings index.
+const showListings = wrapAsync(async (req, res) => {
   // Keep the original mobile Wishlist link working.
   if (req.query.saved === "1") {
     const params = new URLSearchParams();
@@ -59,10 +60,12 @@ router.get("/", wrapAsync(async (req, res) => {
     });
   }
   res.render("listings/index", { allListings, category, serviceStay, isWishlist: false });
-}));
+});
+
+router.get("/", showListings);
 
 // New Route - Form to create listing
-router.get("/new", (req, res) => {
+router.get("/new", requireLogin, (req, res) => {
   if (req.query.type === "experience") return res.render("listings/new-experience");
   const type = req.query.type === "service" ? "service" : "home";
   res.render("listings/new", { type });
@@ -76,74 +79,67 @@ router.get("/:id", wrapAsync(async (req, res) => {
   if (!listing) return missingListing(req, res);
   res.set("Cache-Control", "private, no-store");
   await listing.populate({
-    path: "listingReviews", select: `listing comment rating photo.contentType${key ? " +browserKey" : ""}`,
+    path: "listingReviews", select: "listing author comment rating photo.contentType",
     options: { sort: { createdAt: -1, _id: -1 } },
   });
-  const ownedReviewIds = new Set();
-  if (key) {
-    for (const review of listing.listingReviews) {
-      if (review.browserKey === key) ownedReviewIds.add(review.id);
-    }
-  }
   const host = listingHost(req, listing);
   res.render("listings/show", {
-    listing, ownedReviewIds, serviceRequests: listing.stayRequests ?? [],
+    listing, serviceRequests: listing.stayRequests ?? [],
     canMessage: Boolean(host), isChatHost: host === chatKey(req),
   });
 }));
 
 async function addListing(req, res) {
   const listing = res.locals.validatedListing;
+  listing.owner = req.user._id;
   listing.chatHostKey = ensureChatKey(req, res);
   await listing.save();
   const destination = listing.type === "service" ? "/listings?category=services" : "/listings";
   return redirectWithFlash(req, res, destination, "success", "Listing published successfully.");
 }
 
-router.post("/", validateListing, wrapAsync(addListing));
+router.post("/", requireLogin, validateListing, wrapAsync(addListing));
 
-router.post("/experiences", readReviewForm, wrapAsync(async (req, res) => {
+router.post("/experiences", requireLogin, readReviewForm, wrapAsync(async (req, res) => {
   const title = readExperienceTitle(req.body?.experience?.title);
   const review = readReview(req.body?.review);
-  const listing = new Listing({ type: "experience", title, chatHostKey: ensureChatKey(req, res) });
+  const listing = new Listing({ type: "experience", title, owner: req.user._id, chatHostKey: ensureChatKey(req, res) });
   await listing.validate();
-  const token = browserToken(req) ?? newBrowserToken();
   const savedReview = await Review.create({
-    ...review, listing: listing._id, initial: true, photo: res.locals.reviewPhoto, browserKey: browserKey(token),
+    ...review, listing: listing._id, author: req.user._id, initial: true, photo: res.locals.reviewPhoto,
   });
   try {
     await listing.save();
   } catch (error) {
-    await Review.deleteOne({ _id: savedReview._id });
+    await Review.deleteOne({ _id: savedReview._id, listing: listing._id, author: req.user._id });
     throw error;
   }
-  rememberBrowser(req, res, token);
   return redirectWithFlash(req, res, `/listings/${listing.id}`, "success", "Thanks for sharing your experience!");
 }));
 
 // Edit Route - Form to edit listing
-router.get("/:id/edit", wrapAsync(async (req, res) => {
-  const { id } = req.params;
-  const listing = await Listing.findById(id);
-  if (!listing) return missingListing(req, res);
+router.get("/:id/edit", requireLogin, requireOwner, (req, res) => {
+  const listing = res.locals.ownedListing;
   if (listing.type === "experience" && listing.price == null) {
     return res.render("listings/new-experience", { listing });
   }
   res.render("listings/edit", { listing });
-}));
+});
 
-router.put("/:id/experience", wrapAsync(async (req, res) => {
+router.put("/:id/experience", requireLogin, requireOwner, wrapAsync(async (req, res) => {
   const { id } = req.params;
   const title = readExperienceTitle(req.body?.experience?.title);
-  const result = await Listing.updateOne({ _id: id, type: "experience" }, { $set: { title } }, { runValidators: true });
+  const result = await Listing.updateOne(
+    { _id: id, owner: req.user._id, type: "experience" }, { $set: { title } }, { runValidators: true },
+  );
   if (!result.matchedCount) return missingListing(req, res, "Experience not found.");
   return redirectWithFlash(req, res, `/listings/${id}`, "success", "Listing updated successfully.");
 }));
 
 // Update Route - Update listing
-router.put("/:id", validateListing, wrapAsync(async (req, res) => {
+router.put("/:id", requireLogin, requireOwner, validateListing, wrapAsync(async (req, res) => {
   const { id } = req.params;
-  const { _id, type, reviews, ...fields } = res.locals.validatedListing.toObject();
+  const { _id, type, reviews, owner, chatHostKey, ...fields } = res.locals.validatedListing.toObject();
   const update = { $set: fields };
   const unset = {};
   if (fields.image === undefined) unset.image = 1;
@@ -152,20 +148,20 @@ router.put("/:id", validateListing, wrapAsync(async (req, res) => {
     unset.servicePackage = 1;
   }
   if (Object.keys(unset).length) update.$unset = unset;
-  const listing = fields.serviceCategory
-    ? await Listing.findOneAndUpdate({ _id: id, type: "service" }, update, { runValidators: true })
-    : await Listing.findByIdAndUpdate(id, update, { runValidators: true });
+  const filter = { _id: id, owner: req.user._id };
+  if (fields.serviceCategory) filter.type = "service";
+  const listing = await Listing.findOneAndUpdate(filter, update, { runValidators: true });
   if (!listing) return missingListing(req, res);
   return redirectWithFlash(req, res, `/listings/${id}`, "success", "Listing updated successfully.");
 }));
 
 async function deleteListing(req, res) {
   const { id } = req.params;
-  const listing = await Listing.findByIdAndDelete(id);
+  const listing = await Listing.findOneAndDelete({ _id: id, owner: req.user._id });
   if (!listing) return missingListing(req, res);
   return redirectWithFlash(req, res, "/listings", "success", "Listing deleted successfully.");
 }
 
-router.delete("/:id", wrapAsync(deleteListing));
+router.delete("/:id", requireLogin, requireOwner, wrapAsync(deleteListing));
 
-module.exports = router;
+module.exports = { router, showListings };

@@ -1,5 +1,6 @@
+const isListingIndex = path => path === "/" || path === "/listings";
 document.querySelectorAll("#stSide a").forEach((link) => {
-  if (link.pathname === location.pathname) {
+  if (link.pathname === (isListingIndex(location.pathname) ? "/" : location.pathname)) {
     link.classList.add("active");
     link.setAttribute("aria-current", "page");
   }
@@ -80,10 +81,10 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
 
   // Keep normal link navigation. On the destination page, slide from the previous category.
   const pill = selectedTab?.querySelector(".wl-tab-pill");
-  if (pill?.animate && location.pathname === "/listings" && document.referrer &&
+  if (pill?.animate && isListingIndex(location.pathname) && document.referrer &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const from = new URL(document.referrer);
-    const previousCategory = from.pathname === "/listings" ? from.searchParams.get("category") : null;
+    const previousCategory = isListingIndex(from.pathname) ? from.searchParams.get("category") : null;
     const previousTab = [...categoryTabs.querySelectorAll(".wl-tab")]
       .find(tab => tab.dataset.tab === (previousCategory || "all"));
     if (from.origin === location.origin && previousTab && previousTab !== selectedTab) {
@@ -469,6 +470,7 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   openAuthModalBtn?.addEventListener("click", () => {
     setUserMenu(false);
     authModal?.classList.remove("d-none");
+    authModal?.querySelector('[name="contact"]')?.focus();
     document.title = document.getElementById("wlAuthModalTitle")?.textContent.trim() || pageTitle;
   });
 

@@ -1,11 +1,15 @@
 <section id="reviews" class="mt-4" aria-labelledby="reviews-title">
   <h4 id="reviews-title" class="fw-bold mb-3"><%= listing.type === "experience" ? "Experience reviews" : "Reviews" %></h4>
 
-  <form method="POST" action="/listings/<%= listing._id %>/reviews" enctype="multipart/form-data" class="card p-3 needs-validation">
-    <%- include("./review-fields") %>
+  <% if (viewer) { %>
+    <form method="POST" action="/listings/<%= listing._id %>/reviews" enctype="multipart/form-data" class="card p-3 needs-validation">
+      <%- include("./review-fields") %>
 
-    <div><button type="submit" class="btn btn-danger">Submit review</button></div>
-  </form>
+      <div><button type="submit" class="btn btn-danger">Submit review</button></div>
+    </form>
+  <% } else { %>
+    <a href="/login?returnTo=<%= encodeURIComponent('/listings/' + listing._id) %>" class="btn btn-outline-danger">Log in to write a review</a>
+  <% } %>
 
   <% for (const review of [...(listing.listingReviews ?? []), ...(listing.reviews ?? []).slice().reverse()]) { %>
     <article class="card p-3 mt-3">
@@ -14,7 +18,7 @@
       <% if (review.photo?.contentType) { %>
         <img src="/listings/<%= listing._id %>/reviews/<%= review._id %>/photo" class="img-fluid img-thumbnail mt-2" width="320" loading="lazy" alt="Photo from this review">
       <% } %>
-      <% if (ownedReviewIds.has(String(review._id))) { %>
+      <% if (viewer && review.author?.equals(viewer._id)) { %>
         <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" class="mt-2" data-confirm-delete="Delete this review?">
           <button type="submit" class="btn btn-sm btn-outline-danger">Delete review</button>
         </form>

@@ -5,3 +5,4 @@ node_modules/
 uploads/
 *.log
 .cookie-secret
+client_secret*.json

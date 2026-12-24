@@ -9,6 +9,7 @@ process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/" + database;
 process.env.COOKIE_SECRET = randomUUID();
 const app = require("../app");
 const Listing = require("../models/listing");
+const { issueCode } = require("../utils/demoHost");
 let server;
 let origin;
 
@@ -44,21 +45,29 @@ async function request(path, cookie, json, status = 200) {
   return { response, body };
 }
 
-function chatCookie({ response }) {
-  const cookie = response.headers.getSetCookie().find(line => line.startsWith("stayo.chat="));
-  assert.match(cookie, /^stayo\.chat=s%3A/);
+function signedCookie({ response }, name = "stayo.chat") {
+  const cookie = response.headers.getSetCookie().find(line => line.startsWith(name + "="));
+  assert.ok(cookie?.startsWith(name + "=s%3A"), "Expected a signed " + name + " cookie");
   assert.ok(cookie.split("; ").includes("Path=/"));
   assert.ok(cookie.split("; ").includes("HttpOnly"));
   return cookie.split(";")[0];
 }
 
 async function startChat(title) {
+  const username = "host_" + randomUUID().slice(0, 8);
+  const credentials = { username, email: username + "@example.org", password: randomUUID() };
+  const signup = await request("/signup", null, {
+    ...credentials, rememberMe: "on",
+  }, 303);
+  assert.equal(signup.response.headers.get("location"), "/");
+  const host = signedCookie(signup, "stayo.sid");
   const listing = { title, location: "Shimla", country: "India", price: 900, description: "Hill view" };
-  const host = chatCookie(await request("/listings", null, { listing }, 303));
-  const guest = chatCookie(await request("/messages"));
+  const published = await request("/listings", host, { listing }, 303);
+  assert.doesNotMatch(published.response.headers.get("set-cookie") ?? "", /stayo\.chat/);
+  const guest = signedCookie(await request("/messages"));
   assert.notEqual(host, guest);
   const { id: listingId } = await Listing.findOne({ title });
-  return { host, guest, listingId };
+  return { host, guest, listingId, credentials };
 }
 
 async function api(cookie, path, json, status = 200) {
@@ -72,7 +81,7 @@ const send = (cookie, data) => api(cookie, "/send", data, 201);
 
 test("guests start a chat and hosts can mark only the messages they have seen as read", async () => {
   const title = "Mountain cottage";
-  const { host, guest, listingId } = await startChat(title);
+  const { host, guest, listingId, credentials } = await startChat(title);
   const inbox = "/inbox?listing=" + listingId;
   const { draft, threads } = await api(guest, inbox);
   assert.deepEqual(threads, []);
@@ -102,7 +111,11 @@ test("guests start a chat and hosts can mark only the messages they have seen as
   await read(message.id);
   assert.equal((await api(host, "/unread")).unread, 0);
 
-  await send(host, { threadId, text: "Yes, both cars fit." });
+  // A fresh session for the same host can still reply without the original browser cookies.
+  const login = await request("/login", null, credentials, 303);
+  const secondSession = signedCookie(login, "stayo.sid");
+  assert.notEqual(secondSession, host);
+  await send(secondSession, { threadId, text: "Yes, both cars fit." });
   const guestInbox = await api(guest, "/inbox");
   assert.equal(guestInbox.threads[0].role, "guest");
   assert.equal(guestInbox.threads[0].unread, 1);
@@ -112,9 +125,27 @@ test("guests start a chat and hosts can mark only the messages they have seen as
   ]);
 });
 
+test("account messages stay separate from a guest inbox on the same browser after logout", async () => {
+  const { guest, listingId } = await startChat("Forest home");
+  const original = await send(guest, { listingId, text: "Guest question" });
+  const user = { username: "traveller", email: "traveller@example.org", password: randomUUID() };
+  const signup = await request("/signup", guest, user, 303);
+  const account = guest + "; " + signedCookie(signup, "stayo.sid");
+  assert.deepEqual((await api(account, "/inbox")).threads, []);
+  await request("/messages/threads/" + original.threadId, account, undefined, 404);
+  const privateChat = await send(account, { listingId, text: "Account question" });
+  assert.notEqual(privateChat.threadId, original.threadId);
+  await request("/logout", account, {}, 303);
+  assert.deepEqual((await api(account, "/inbox")).threads.map(t => t.id), [original.threadId]);
+  await request("/messages/threads/" + privateChat.threadId, account, undefined, 404);
+  const login = await request("/login", null, user, 303);
+  const inbox = await api(signedCookie(login, "stayo.sid"), "/inbox");
+  assert.deepEqual(inbox.threads.map(t => t.id), [privateChat.threadId]);
+});
+
 test("two guests at one listing have separate conversations, ordered by last activity for the host", async () => {
   const { host, guest, listingId } = await startChat("Lake villa");
-  const other = chatCookie(await request("/messages"));
+  const other = signedCookie(await request("/messages"));
   const first = await send(guest, { listingId, text: "When is check-in?" });
   const second = await send(other, { listingId, text: "Can I bring a pet?" });
   const ids = async cookie => (await api(cookie, "/inbox")).threads.map(thread => thread.id);
@@ -158,4 +189,43 @@ test("older messages load chronologically without duplicating the cursor message
   const older = await api(host, path + "?before=" + latest.messages[0].id);
   assert.equal(older.hasMore, false);
   assert.deepEqual(older.messages.map(m => m.id), [message.id]);
+});
+
+test("local sample host can reply using a one-time link without replacing an active guest inbox", async () => {
+  const sample = await Listing.create({
+    title: "Sample home", location: "Goa", country: "India", price: 500, description: "Beach view",
+  });
+  const guest = signedCookie(await request("/messages"));
+  const { threadId } = await send(guest, { listingId: sample.id, text: "Is it near the beach?" });
+  const link = "/messages/host/" + await issueCode();
+  await request(link, guest, undefined, 409);
+  const result = await request(link, null, undefined, 303);
+  assert.equal(result.response.headers.get("location"), "/messages");
+  assert.equal(result.response.headers.get("referrer-policy"), "no-referrer");
+  await request(link, null, undefined, 410);
+  const host = signedCookie(result);
+  const inbox = await api(host, "/inbox");
+  assert.deepEqual(inbox.threads.map(item => item.id), [threadId]);
+  await send(host, { threadId, text: "Five minutes on foot." });
+  assert.equal((await api(guest, "/unread")).unread, 1);
+
+  const expired = "/messages/host/" + await issueCode();
+  await mongoose.connection.db.collection("demoHostLinks").updateMany({}, { $set: { expiresAt: new Date(0) } });
+  await request(expired, null, undefined, 410);
+});
+
+test("a live update prompts the host to reload without streaming message text", async () => {
+  const { host, guest, listingId } = await startChat("Live updates");
+  const stream = await fetch(origin + "/messages/stream", {
+    headers: { cookie: host }, signal: AbortSignal.timeout(5000),
+  });
+  const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  try {
+    assert.match(stream.headers.get("content-type"), /text\/event-stream/);
+    assert.equal((await reader.read()).value, ": ready\n\n");
+    await send(guest, { listingId, text: "Hello from a guest" });
+    assert.equal((await reader.read()).value, "data: changed\n\n");
+  } finally {
+    await reader.cancel();
+  }
 });

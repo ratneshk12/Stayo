@@ -1,0 +1,10 @@
+<%
+  const account = typeof currentUser !== "undefined" && currentUser;
+  const photo = account && (account.avatarVersion ? "/account/photo/image/" + account.avatarVersion : account.googlePhoto);
+%>
+<span class="wl-avatar d-inline-flex align-items-center justify-content-center rounded-circle <%= preview ? 'wl-avatar-preview' : '' %>" aria-hidden="true">
+  <i class="fa-solid fa-user small"></i>
+  <% if (photo) { %>
+    <img src="<%= photo %>" alt="" referrerpolicy="no-referrer" hidden>
+  <% } %>
+</span>

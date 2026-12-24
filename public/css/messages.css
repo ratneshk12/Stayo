@@ -21,7 +21,7 @@
 }
 
 .chat-inbox { border-right: 1px solid var(--border-light); }
-.chat-layout:has(.chat-inbox:only-child), #messages.is-empty .chat-layout { grid-template-columns: 1fr; }
+#messages.is-empty .chat-layout { grid-template-columns: 1fr; }
 #messages.is-empty .chat-inbox { border-right: none; }
 .chat-inbox h1, .chat-heading {
   display: flex;
@@ -122,7 +122,12 @@
   overflow-anchor: none;
 }
 
-.chat-history:has(#startChat:not([hidden])) { display: grid; align-items: center; }
+.chat-history:has(#startChat:not([hidden])) {
+  display: grid;
+  align-items: center;
+  grid-template-rows: minmax(min-content, 1fr);
+}
+#startChat p { margin-bottom: 0; }
 #olderMessages { display: block; margin: 0 auto 12px; }
 #messageLog { display: flex; flex-direction: column; gap: 12px; }
 .chat-message { align-self: flex-start; max-width: 80%; }
@@ -189,4 +194,11 @@
   .chat-hint { padding: 16px; }
   #chatForm { padding: 10px; }
   #messageName, #messageText { font-size: 16px; }
+}
+
+@media (max-width: 767.98px) and (max-height: 670px) {
+  #startChat { padding: 0 4px; }
+  #startChat i { display: none; }
+  #startChat h2 { margin-top: 0; font-size: 17px; }
+  #startChat p { font-size: 13px; }
 }

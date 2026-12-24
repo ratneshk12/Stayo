@@ -1,11 +1,20 @@
 <% layout("/layouts/boilerplate") %>
 <% block("title", listing.title) %>
+<% const viewer = typeof currentUser !== "undefined" && currentUser; %>
 
 <div class="row justify-content-center mt-4 mb-5">
   <div class="col-12 col-md-8 col-lg-6">
-    <a href="<%= listing.type === 'experience' ? '/listings?category=experiences' : '/listings' %>" class="btn btn-outline-secondary btn-sm mb-3">
-      &larr; Back to listings
-    </a>
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+      <a href="<%= listing.type === 'experience' ? '/listings?category=experiences' : '/listings' %>" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to listings
+      </a>
+      <% if (canMessage) { %>
+        <a href="<%= isChatHost ? '/messages' : '/messages?listing=' + listing._id %>" class="btn btn-danger btn-sm rounded-pill px-3">
+          <i class="fa-regular fa-comment me-1" aria-hidden="true"></i>
+          <%= isChatHost ? 'View messages' : 'Message host' %>
+        </a>
+      <% } %>
+    </div>
 
     <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
       <h3 class="fw-bold text-break mb-0"><%= listing.title %></h3>
@@ -39,23 +48,25 @@
     </div>
     <% } %>
 
-    <div class="d-flex align-items-center gap-2 mt-3">
-      <a href="/listings/<%= listing._id %>/edit" class="btn btn-danger px-4">
-        Edit
-      </a>
+    <% if (viewer && listing.owner?.equals(viewer._id)) { %>
+      <div class="d-flex align-items-center gap-2 mt-3">
+        <a href="/listings/<%= listing._id %>/edit" class="btn btn-danger px-4">
+          Edit
+        </a>
 
-      <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="d-inline" data-confirm-delete="Delete this listing, its reviews, and its linked service requests?">
-        <button type="submit" class="btn btn-dark px-4">
-          Delete
-        </button>
-      </form>
-    </div>
+        <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="d-inline" data-confirm-delete="Delete this listing, its reviews, and its linked service requests?">
+          <button type="submit" class="btn btn-dark px-4">
+            Delete
+          </button>
+        </form>
+      </div>
+    <% } %>
     <% if (!listing.type || listing.type === "home") { %>
       <a href="/listings?category=services&amp;stay=<%= listing._id %>" class="btn btn-outline-danger mt-3">Add services to this stay</a>
       <%- include("../services/submitted-requests", { serviceRequests, returnTo: "stay" }) %>
     <% } else if (listing.type === "service" && listing.serviceCategory) { %>
       <a href="/listings/services/<%= listing.serviceCategory %>?offering=<%= listing._id %>" class="btn btn-outline-danger mt-3"><%= listing.serviceCategory === "events" ? "Send an event inquiry" : "Request this service" %></a>
     <% } %>
-    <%- include("./reviews", { listing, ownedReviewIds }) %>
+    <%- include("./reviews", { listing, viewer }) %>
   </div>
 </div>
