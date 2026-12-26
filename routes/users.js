@@ -14,7 +14,7 @@ const limitAttempts = rateLimit({
   limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: "Too many attempts. Please try again in 15 minutes.",
+  handler: (req, res) => failure(req, res, 429, "Too many attempts. Please try again in 15 minutes.", formValues(req)),
 });
 
 function normalizePhone(input) {
@@ -30,12 +30,28 @@ function showForm(req, res) {
   res.render(req.route.path === "/signup" ? "users/signup" : "users/login", { returnTo });
 }
 
-async function failure(req, res, path, status, message) {
+// Carry only display fields to the next matching form, never the entire request.
+function formValues(req) {
+  const text = (value, max = 254) => {
+    const trimmed = typeof value === "string" ? value.trim() : "";
+    return trimmed.length <= max ? trimmed : "";
+  };
+  const { contact, email, phone, rememberMe, firstName, lastName, privacyAccepted } = req.body ?? {};
+  if (req.route.path === "/signup") {
+    return {
+      firstName: text(firstName, 60), lastName: text(lastName, 60),
+      email: text(email), phone: text(phone, 32), privacyAccepted: privacyAccepted === "on",
+    };
+  }
+  return { contact: text(contact ?? email ?? phone), rememberMe: rememberMe === "on" || rememberMe === true };
+}
+
+async function failure(req, res, status, message, form) {
   if (req.is("application/json") || req.accepts(["html", "json"]) === "json") {
     return res.status(status).json({ error: message });
   }
   req.session.returnTo = safeReturnTo(req.body?.returnTo) || res.locals.returnTo;
-  return redirectWithFlash(req, res, path, "error", message);
+  return redirectWithFlash(req, res, req.route.path, "error", message, form);
 }
 
 async function signIn(req, res, user, message) {
@@ -51,31 +67,49 @@ async function signIn(req, res, user, message) {
 
 router.get("/signup", showForm);
 router.get("/login", showForm);
+router.use(require("./passwordReset"));
 router.use("/auth", require("./passwordless")(signIn));
 
 router.post("/signup", limitAttempts, async (req, res) => {
   if (req.isAuthenticated()) return res.redirect(303, "/");
-  const { username, email, password, phone } = req.body ?? {};
-  if ((username !== undefined && (typeof username !== "string" || !username.trim())) ||
-      typeof email !== "string" || typeof password !== "string" || !email.trim() || !password.trim()) {
-    return failure(req, res, "/signup", 400, "Enter your email and password.");
+  const { username, password, phone, firstName, lastName, confirmPassword, privacyAccepted, formVersion } = req.body ?? {};
+  const form = formValues(req);
+  // Browser submissions always use the full form. Legacy clients may still
+  // register with just their email, password and optional phone number.
+  const fullSignup = (!req.is("application/json") && req.accepts(["json", "html"]) === "html") ||
+    formVersion === "2" || formVersion === 2 ||
+    [firstName, lastName, confirmPassword, privacyAccepted].some(value => value !== undefined);
+  const invalid = (field, message) => failure(req, res, 400, message, { ...form, invalid: field });
+  if (username !== undefined && (typeof username !== "string" || !username.trim())) {
+    return failure(req, res, 400, "Enter a valid username.", form);
   }
-  const user = new User({ username, email });
-  if (phone !== undefined && phone !== "") {
-    const number = normalizePhone(phone);
-    if (!number) return failure(req, res, "/signup", 400, "Enter a valid phone number with its country code.");
+  if (fullSignup && !form.firstName) return invalid("firstName", "Enter your first name using up to 60 characters.");
+  if (fullSignup && !form.lastName) return invalid("lastName", "Enter your last name using up to 60 characters.");
+  if (!form.email) return invalid("email", "Enter a valid email address.");
+  const user = new User({ username, email: form.email });
+  if (phone !== undefined && (typeof phone !== "string" || phone.trim())) {
+    const number = normalizePhone(form.phone);
+    if (!number) return invalid("phone", "Enter a valid phone number or leave it blank.");
     user.phone = number;
   }
   try {
     await user.validate();
+    User.validatePassword(password);
+    if (fullSignup) {
+      if (password !== confirmPassword) return invalid("confirmPassword", "Enter the same password in both fields.");
+      if (!form.privacyAccepted) return invalid("privacyAccepted", "Accept the privacy policy to create your account.");
+      user.firstName = form.firstName;
+      user.lastName = form.lastName;
+      user.privacyAcceptedAt = new Date();
+    }
     await User.register(user, password);
   } catch (err) {
     if (err instanceof errors.UserExistsError || err.code === 11000) {
-      return failure(req, res, "/signup", 409, "Those account details are already in use.");
+      return failure(req, res, 409, "Those account details are already in use. Log in or reset your password.", form);
     }
     if (err instanceof mongoose.Error.ValidationError || err instanceof mongoose.Error.ValidatorError) {
-      const message = err.errors?.username?.message || err.errors?.email?.message || err.message;
-      return failure(req, res, "/signup", 400, message);
+      const issue = err.errors?.username || err.errors?.email || err;
+      return invalid(issue.path, issue.message);
     }
     throw err;
   }
@@ -83,20 +117,21 @@ router.post("/signup", limitAttempts, async (req, res) => {
 });
 
 router.post("/login", limitAttempts, (req, res, next) => {
-  if (req.isAuthenticated()) return res.redirect(303, "/");
-  const { contact, email, phone, password } = req.body ?? {};
-  const input = contact ?? email ?? phone;
-  if (typeof input !== "string" || !input.trim() || input.length > 254 ||
-      typeof password !== "string" || !password.trim() || password.length > 128) {
-    return failure(req, res, "/login", 400, "Enter your phone number or email and password.");
+  if (req.isAuthenticated()) return req.xhr ? res.json({ redirectTo: "/" }) : res.redirect(303, "/");
+  const password = req.body?.password;
+  const form = formValues(req);
+  if (!form.contact || typeof password !== "string" || !password.trim() || password.length > 128) {
+    return failure(req, res, 400, "Enter your phone number or email and password.",
+      { ...form, invalid: form.contact ? "password" : "contact" });
   }
-  const invalid = "Incorrect phone number, email or password.";
-  req.body.contact = input.includes("@") ? input.trim() : normalizePhone(input);
-  if (!req.body.contact) return failure(req, res, "/login", 401, invalid);
+  req.body.contact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact) ? form.contact : normalizePhone(form.contact);
+  if (!req.body.contact) {
+    return failure(req, res, 401, "Enter a valid phone number or email address.", { ...form, invalid: "contact" });
+  }
   return passport.authenticate("local", (err, user) => {
     if (err) return next(err);
     if (!user) {
-      return failure(req, res, "/login", 401, invalid).catch(next);
+      return failure(req, res, 401, "Incorrect phone number, email or password. Check your details or reset your password.", form).catch(next);
     }
     return signIn(req, res, user, "Welcome back!").catch(next);
   })(req, res, next);

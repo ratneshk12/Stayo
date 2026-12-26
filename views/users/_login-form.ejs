@@ -1,23 +1,32 @@
 <% const nextPath = typeof returnTo === "string" && /^\/(?![\/\\])/.test(returnTo) ? returnTo : ""; %>
-<form action="/login" method="POST" class="needs-validation">
+<% const prior = typeof loginForm !== "undefined" && loginForm || {}; %>
+<form action="/login" method="POST" class="needs-validation" data-auth-form>
   <% if (nextPath) { %>
     <input type="hidden" name="returnTo" value="<%= nextPath %>" />
   <% } %>
   <div class="mb-3">
     <label for="<%= idPrefix %>contact" class="form-label fw-medium small">Phone number or email</label>
-    <input type="text" id="<%= idPrefix %>contact" name="contact" class="form-control rounded-3 py-2"
-      autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
-    <div class="invalid-feedback">Enter your phone number or email.</div>
+    <div class="position-relative">
+      <span class="login-dial-code" role="status" hidden>+91</span>
+      <input type="text" id="<%= idPrefix %>contact" name="contact" class="form-control rounded-3 py-2<%= prior.invalid === 'contact' ? ' is-invalid' : '' %>"
+        value="<%= prior.contact || '' %>" aria-invalid="<%= prior.invalid === 'contact' %>" aria-describedby="<%= idPrefix %>contactError"
+        autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
+      <div id="<%= idPrefix %>contactError" class="invalid-feedback">Enter a valid phone number or email address.</div>
+    </div>
   </div>
   <div class="mb-3">
     <label for="<%= idPrefix %>password" class="form-label fw-medium small">Password</label>
-    <input type="password" id="<%= idPrefix %>password" name="password" class="form-control rounded-3 py-2"
+    <input type="password" id="<%= idPrefix %>password" name="password" class="form-control rounded-3 py-2<%= prior.invalid === 'password' ? ' is-invalid' : '' %>"
+      aria-invalid="<%= prior.invalid === 'password' %>" aria-describedby="<%= idPrefix %>passwordError"
       autocomplete="current-password" maxlength="128" required />
-    <div class="invalid-feedback">Enter your password.</div>
+    <div id="<%= idPrefix %>passwordError" class="invalid-feedback">Enter your password.</div>
   </div>
-  <div class="form-check mb-3 small">
-    <input class="form-check-input" type="checkbox" id="<%= idPrefix %>rememberMe" name="rememberMe" />
-    <label class="form-check-label" for="<%= idPrefix %>rememberMe">Remember me</label>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small">
+    <div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" id="<%= idPrefix %>rememberMe" name="rememberMe" <%= prior.rememberMe ? "checked" : "" %> />
+      <label class="form-check-label" for="<%= idPrefix %>rememberMe">Remember me</label>
+    </div>
+    <a href="/forgot-password<%= nextPath ? '?returnTo=' + encodeURIComponent(nextPath) : '' %>" class="fw-semibold">Forgot password?</a>
   </div>
   <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold rounded-3">Log in</button>
 </form>

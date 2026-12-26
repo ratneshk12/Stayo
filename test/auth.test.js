@@ -12,11 +12,11 @@ process.env.STAYO_DB_NAME = database;
 process.env.COOKIE_SECRET = randomUUID();
 process.env.NODE_ENV = "test";
 process.env.VERCEL = "";
+process.env.SMTP_PASS = ""; // Never use local mail credentials in integration tests.
 const app = require("../app");
 const User = require("../models/user");
 const Listing = require("../models/listing");
 const providers = require("../config/authProviders");
-const codes = require("../models/signInCode");
 let server, origin;
 
 before(async () => {
@@ -55,43 +55,130 @@ function session(response) {
 
 const credentials = username => ({ username, email: username + "@example.test", password: randomUUID() });
 
-test("email codes create an account, require the requesting session and work only once", async t => {
-  const original = providers.sendCode;
-  t.after(() => { providers.sendCode = original; });
-  let code;
-  const email = "otp@example.test";
-  providers.sendCode = async (to, value) => { assert.equal(to, email); code = value; };
-  const sent = await request("/auth/otp", 303, { form: { email, returnTo: "/wishlist" } });
-  const cookie = session(sent);
-  assert.match(code, /^\d{6}$/);
-  assert.equal(sent.headers.get("location"), "/auth/otp?verify=1");
-  const page = await (await request("/auth/otp?verify=1", 200, { cookie })).text();
-  assert.match(page, /autocomplete="one-time-code"/);
-  const verify = token => request("/auth/otp/verify", 303, { cookie: token, form: { code } });
-  assert.equal((await verify()).headers.get("location"), "/auth/otp?verify=1");
-  const signed = await verify(cookie);
-  assert.equal(signed.headers.get("location"), "/wishlist");
-  await request("/listings/new", 200, { cookie: session(signed) });
-  assert.ok(await User.exists({ email, emailVerified: true }));
-  assert.equal((await verify(cookie)).headers.get("location"), "/auth/otp?verify=1");
-  await request("/login", 401, { data: { contact: email, password: randomUUID() } });
+test("phone and email share one input on both login forms, without email OTP", async () => {
+  const login = await (await request("/login?returnTo=%2Fwishlist", 200)).text();
+  assert.equal(login.match(/name="contact"/g)?.length, 2);
+  assert.equal(login.match(/class="login-dial-code"[^>]+hidden>\+91</g)?.length, 2);
+  assert.equal(login.match(/href="\/forgot-password\?returnTo=%2Fwishlist"/g)?.length, 2);
+  assert.doesNotMatch(login, /email OTP|\/auth\/otp/i);
+  assert.doesNotMatch(await (await request("/signup", 200)).text(), /email OTP|\/auth\/otp/i);
+  await request("/auth/otp", 404);
+  await request("/auth/otp", 404, { form: { email: "example@example.test" } });
+  await request("/auth/otp/verify", 404, { form: { code: "123456" } });
 });
 
-test("email codes expire, stop after five guesses and cannot be consumed twice concurrently", async () => {
-  const session = {};
-  const email = "code@example.test";
-  let code;
-  const issue = () => codes.issue(session, email, async (_, value) => { code = value; });
-  await issue();
-  const wrong = code === "111111" ? "222222" : "111111";
-  for (let i = 0; i < 5; i++) assert.equal(await codes.consume(session, wrong), null);
-  assert.equal(await codes.consume(session, code), null);
-  await issue();
-  await mongoose.model("SignInCode").updateOne({ _id: session.codeId }, { expiresAt: new Date(0) });
-  assert.equal(await codes.consume(session, code), null);
-  await issue();
-  const results = await Promise.all([codes.consume({ ...session }, code), codes.consume({ ...session }, code)]);
-  assert.equal(results.filter(Boolean).length, 1);
+function captureResetMail(t) {
+  const { sendResetLink, sendResetNotice } = providers;
+  t.after(() => Object.assign(providers, { sendResetLink, sendResetNotice }));
+  const sent = Promise.withResolvers();
+  const notices = [];
+  providers.sendResetLink = async (email, token) => sent.resolve({ email, token });
+  providers.sendResetNotice = async email => notices.push(email);
+  return { link: sent.promise, notices };
+}
+
+test("a single-use email link resets the password and ends previous sessions", { timeout: 15000 }, async t => {
+  const { link, notices } = captureResetMail(t);
+  const data = credentials("reset_user");
+  const oldSession = session(await request("/signup", 303, { form: data }));
+  // Include accounts created before session versions existed.
+  await User.updateOne({ email: data.email }, { $unset: { sessionVersion: 1 } });
+  await request("/listings/new", 200, { cookie: oldSession });
+  const start = await request("/forgot-password?returnTo=%2Fwishlist", 200);
+  assert.match(start.headers.get("cache-control"), /no-store/);
+  assert.match(await start.text(), /name="returnTo" value="\/wishlist"/);
+  const response = await request("/forgot-password", 303, {
+    form: { email: " " + data.email.toUpperCase() + " ", returnTo: "/wishlist" },
+  });
+  const cookie = session(response);
+  assert.equal(response.headers.get("location"), "/forgot-password?sent=1");
+  const { email, token } = await link;
+  assert.equal(email, data.email);
+  assert.match(token, /^[a-f0-9]{64}$/);
+  const stored = await User.collection.findOne({ email });
+  assert.match(stored.resetDigest, /^[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(stored).includes(token));
+  assert.ok(stored.resetExpiresAt > new Date());
+  assert.ok(!("resetDigest" in await User.findOne({ email }).lean()));
+  const password = randomUUID();
+  const form = { password, confirmPassword: password };
+  const reset = overrides => request("/reset-password", 303, { cookie, form: { ...form, ...overrides } });
+  assert.equal((await reset()).headers.get("location"), "/forgot-password");
+  const path = "/reset-password?token=" + token;
+  const secondBrowser = session(await request(path, 303));
+  const open = await request(path, 303, { cookie });
+  assert.equal(open.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(open.headers.get("location"), "/reset-password");
+  const page = await (await request("/reset-password", 200, { cookie })).text();
+  assert.match(page, /name="confirmPassword"/);
+  assert.ok(!page.includes(token));
+  for (const invalid of [
+    { password: "short", confirmPassword: "short" },
+    { confirmPassword: "wrong" },
+  ]) {
+    assert.equal((await reset(invalid)).headers.get("location"), "/reset-password");
+  }
+  assert.equal((await reset()).headers.get("location"), "/login");
+  assert.deepEqual(notices, [email]);
+  assert.ok(await User.exists({ email, sessionVersion: 1, resetDigest: { $exists: false }, resetExpiresAt: { $exists: false } }));
+  const loggedOut = await (await request("/login", 200, { cookie })).text();
+  assert.match(loggedOut, /Log in with your new password/);
+  assert.match(loggedOut, /name="returnTo" value="\/wishlist"/);
+  const replay = await request("/reset-password", 303, { cookie: secondBrowser, form });
+  assert.equal(replay.headers.get("location"), "/forgot-password");
+  await request("/listings/new", 303, { cookie: oldSession });
+  await request("/login", 401, { data });
+  const signedIn = await request("/login", 303, { cookie, form: { email, password } });
+  assert.equal(signedIn.headers.get("location"), "/wishlist");
+  await request("/listings/new", 200, { cookie: session(signedIn) });
+});
+
+test("former verified email-only users can request a link, and expired links are rejected", { timeout: 10000 }, async t => {
+  const { link } = captureResetMail(t);
+  const email = "legacy@example.test";
+  await User.create({ email, emailVerified: true });
+  await request("/forgot-password", 303, { form: { email } });
+  const { token } = await link;
+  const cookie = session(await request("/reset-password?token=" + token, 303));
+  await request("/reset-password", 200, { cookie });
+  await User.updateOne({ email }, { resetExpiresAt: new Date(0) });
+  const password = randomUUID();
+  const result = await request("/reset-password", 303, { cookie, form: { password, confirmPassword: password } });
+  assert.equal(result.headers.get("location"), "/forgot-password");
+  assert.equal(await User.exists({ email, hash: { $exists: true } }), null);
+  await request("/reset-password?token=invalid", 303);
+});
+
+test("recovery hides unknown and Google-only accounts and throttles repeated requests", async t => {
+  const original = providers.sendResetLink;
+  t.after(() => { providers.sendResetLink = original; });
+  const deliveries = [];
+  providers.sendResetLink = async email => { deliveries.push(email); };
+  const existing = "googleonly@example.test";
+  const unknown = "unregistered@example.test";
+  await User.create({ email: existing, googleId: "google_only" });
+  for (const email of [existing, unknown]) {
+    const response = await request("/forgot-password", 303, { form: { email } });
+    const cookie = session(response);
+    assert.equal(response.headers.get("location"), "/forgot-password?sent=1");
+    const page = await (await request("/forgot-password?sent=1", 200, { cookie })).text();
+    assert.match(page, /Check your email/);
+    assert.ok(!page.includes(email));
+  }
+  assert.deepEqual(deliveries, []);
+  assert.equal(await User.exists({ email: unknown }), null);
+  assert.equal(await User.exists({ email: existing, resetDigest: { $exists: true } }), null);
+  const repeat = await request("/forgot-password", 303, { form: { email: unknown.toUpperCase() } });
+  assert.equal(repeat.headers.get("location"), "/forgot-password");
+  assert.match(await (await request("/forgot-password", 200, { cookie: session(repeat) })).text(), /wait a minute/i);
+});
+
+test("recovery handles unavailable email delivery", async () => {
+  const page = await (await request("/forgot-password", 200)).text();
+  assert.match(page, /Password reset is temporarily unavailable/);
+  assert.doesNotMatch(page, /action="\/forgot-password"/);
+  const unavailable = await request("/forgot-password", 303, { form: { email: "host@example.test" } });
+  assert.equal(unavailable.headers.get("location"), "/forgot-password");
 });
 
 test("Google checks state, nonce and verified email before account creation and repeat login", async t => {

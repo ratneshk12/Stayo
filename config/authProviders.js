@@ -18,14 +18,36 @@ const mail = env.SMTP_HOST && env.SMTP_USER && password && sender
     connectionTimeout: 10000, socketTimeout: 15000,
   }) : null;
 
+// Email links must point to our configured site, independent of the incoming Host header.
+function siteOrigin() {
+  const vercelHost = env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL;
+  const hosted = env.NODE_ENV === "production" || env.VERCEL;
+  const address = env.APP_URL || (vercelHost && "https://" + vercelHost) ||
+    (!hosted && "http://localhost:" + (env.PORT || 3000));
+  if (!address || !URL.canParse(address)) return null;
+  const url = new URL(address);
+  if (url.protocol === "https:" || (!hosted && url.protocol === "http:")) return url.origin;
+  return null;
+}
+
+const origin = siteOrigin();
+const resetMinutes = 15;
 module.exports = {
-  google,
+  google, resetMinutes,
   verifyMail: mail && (() => mail.verify()),
-  sendCode: mail && (async (email, code) => {
+  sendResetLink: mail && origin && (async (email, token) => {
+    const link = new URL("/reset-password", origin);
+    link.searchParams.set("token", token);
     await mail.sendMail({
       from: sender, to: { address: email, name: "" },
-      subject: "Your Stayo sign-in code",
-      text: "Your Stayo code is " + code + ". It expires in 5 minutes. Never share this code. If you didn't request it, ignore this email.",
+      subject: "Reset your Stayo password",
+      text: "Use this link to choose a new password for Stayo. It expires in " + resetMinutes +
+        " minutes and works once.\n\n" + link.href + "\n\nIf you didn't request this, ignore this email.",
     });
   }),
+  sendResetNotice: mail && (email => mail.sendMail({
+    from: sender, to: { address: email, name: "" },
+    subject: "Your Stayo password was changed",
+    text: "Your Stayo password has been reset and your previous sessions have ended. If you didn't make this change, secure your email account and reset your Stayo password immediately.",
+  })),
 };

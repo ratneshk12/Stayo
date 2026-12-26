@@ -1,47 +1,70 @@
 <% layout("/layouts/boilerplate") %>
 <% block("title", "Sign up") %>
-<% const nextPath = typeof returnTo === "string" && /^\/(?![\/\\])/.test(returnTo) ? returnTo : ""; %>
+<%
+  const nextPath = typeof returnTo === "string" && /^\/(?![\/\\])/.test(returnTo) ? returnTo : "";
+  const prior = typeof authForm !== "undefined" ? authForm : {};
+  const fields = [
+    { name: "firstName", label: "First Name", auto: "given-name", placeholder: "Ratnesh", error: "Enter your first name." },
+    { name: "lastName", label: "Last Name", auto: "family-name", placeholder: "Kumar", error: "Enter your last name." },
+    { name: "email", label: "Email", type: "email", auto: "email", max: 254, placeholder: "ratnesh@example.com", error: "Enter a valid email address." },
+    { name: "phone", label: "Phone Number", type: "tel", auto: "tel", max: 32, placeholder: "98765 43210", error: "Enter a valid phone number or leave it blank." },
+  ];
+%>
 
-<div class="py-3 py-sm-4">
-  <div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
-      <div class="card border shadow-sm rounded-4 p-3 p-sm-4">
-        <div class="text-center mb-4">
-          <%- include("../includes/brand") %>
-          <h1 class="h4 fw-bold mt-2 mb-0">Create your account</h1>
-        </div>
-
-        <form action="/signup" method="POST" class="needs-validation">
-          <% if (nextPath) { %>
-            <input type="hidden" name="returnTo" value="<%= nextPath %>" />
-          <% } %>
-          <div class="mb-3">
-            <label for="phone" class="form-label fw-medium small">Phone number (optional)</label>
-            <input type="tel" id="phone" name="phone" class="form-control rounded-3 py-2"
-              autocomplete="tel" maxlength="32" aria-describedby="phoneHint" />
-            <div id="phoneHint" class="form-text">For numbers outside India, include the country code.</div>
+<section class="signup-panel" aria-labelledby="signupTitle">
+  <div class="signup-heading text-center">
+    <h1 id="signupTitle" class="h4 fw-bold">Join Our Community!</h1>
+    <p class="mb-0 text-muted">Ready to embark on a new adventure with us?</p>
+  </div>
+  <div class="signup-body">
+    <%- include("../includes/flash", { inline: true }) %>
+    <form action="/signup" method="POST" class="needs-validation" data-auth-form>
+      <input type="hidden" name="formVersion" value="2">
+      <% if (nextPath) { %><input type="hidden" name="returnTo" value="<%= nextPath %>"><% } %>
+      <div class="signup-fields">
+        <% for (const field of fields) { const invalid = prior.invalid === field.name; %>
+          <div>
+            <label for="<%= field.name %>" class="form-label"><%= field.label %><% if (field.name === "phone") { %> <span class="text-muted fw-normal">(optional)</span><% } %></label>
+            <div class="position-relative">
+              <% if (field.name === "phone") { %><span class="login-dial-code" role="status">+91</span><% } %>
+              <input type="<%= field.type || 'text' %>" id="<%= field.name %>" name="<%= field.name %>"
+                class="form-control<%= invalid ? ' is-invalid' : '' %>" value="<%= prior[field.name] || '' %>"
+                placeholder="<%= field.placeholder %>" maxlength="<%= field.max || 60 %>" autocomplete="<%= field.auto %>"
+                aria-invalid="<%= invalid %>" aria-describedby="<%= field.name %>Error"
+                <% if (field.name !== "phone") { %>required<% } %> />
+              <div id="<%= field.name %>Error" class="invalid-feedback"><%= field.error %></div>
+            </div>
           </div>
-          <div class="mb-3">
-            <label for="email" class="form-label fw-medium small">Email address</label>
-            <input type="email" id="email" name="email" class="form-control rounded-3 py-2"
-              autocomplete="email" spellcheck="false" maxlength="254" required />
-            <div class="invalid-feedback">Enter a valid email address.</div>
+        <% } %>
+        <% for (const name of ["password", "confirmPassword"]) { const confirm = name === "confirmPassword"; %>
+          <div>
+            <label for="<%= name %>" class="form-label"><%= confirm ? "Confirm Password" : "Password" %></label>
+            <div class="position-relative">
+              <input type="password" id="<%= name %>" name="<%= name %>" class="form-control<%= prior.invalid === name ? ' is-invalid' : '' %>"
+                placeholder="<%= confirm ? 'Re-enter your password' : '15–128 characters' %>" autocomplete="new-password"
+                minlength="15" maxlength="128" required aria-invalid="<%= prior.invalid === name %>" aria-describedby="<%= name %>Error" />
+              <div id="<%= name %>Error" class="invalid-feedback"><%= confirm ? "Enter the same password in both fields." : "Use a password of 15 to 128 characters." %></div>
+            </div>
           </div>
-          <div class="mb-4">
-            <label for="password" class="form-label fw-medium small">Password</label>
-            <input type="password" id="password" name="password" class="form-control rounded-3 py-2"
-              autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="passwordHint" required />
-            <div id="passwordHint" class="form-text">Use 15–128 characters. Try a few words you can remember.</div>
-          </div>
-          <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold rounded-3">Sign up</button>
-        </form>
-        <%- include("./_alternatives", { nextPath }) %>
-
-        <p class="text-center text-muted small mt-4 mb-0">
-          Already have an account?
-          <a href="/login<%= nextPath ? '?returnTo=' + encodeURIComponent(nextPath) : '' %>" class="fw-semibold">Log in</a>
-        </p>
+        <% } %>
       </div>
+
+      <div class="signup-consent text-center">
+        <input type="checkbox" class="form-check-input<%= prior.invalid === 'privacyAccepted' ? ' is-invalid' : '' %>"
+          id="privacyAccepted" name="privacyAccepted" required aria-invalid="<%= prior.invalid === 'privacyAccepted' %>"
+          aria-describedby="privacyAcceptedError" <%= prior.privacyAccepted ? 'checked' : '' %> />
+        <label for="privacyAccepted">I agree to the processing of my <a href="/privacy" target="_blank" rel="noopener">personal data</a>.</label>
+        <div id="privacyAcceptedError" class="invalid-feedback">Please confirm your agreement to continue.</div>
+      </div>
+      <button type="submit" class="btn signup-button">Sign Up</button>
+    </form>
+
+    <div class="signup-options">
+      <%- include("./_alternatives", { nextPath }) %>
+      <p class="text-center text-muted small mt-3 mb-0">
+        Already have an account?
+        <a href="/login<%= nextPath ? '?returnTo=' + encodeURIComponent(nextPath) : '' %>" class="fw-semibold">Log in</a>
+      </p>
     </div>
   </div>
-</div>
+</section>

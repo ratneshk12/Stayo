@@ -1,14 +1,15 @@
-<% if (flash.success?.length || flash.error?.length) { %>
-  <div class="stayo-flashes">
+<% if (typeof flash !== "undefined" && (flash.success?.length || flash.error?.length)) { %>
+  <% const inForm = typeof inline !== "undefined" && inline; %>
+  <div class="<%= inForm ? 'auth-notices' : 'stayo-flashes' %>">
     <% for (const type of ["success", "error"]) { %>
       <% for (const message of flash[type] ?? []) { %>
         <div class="alert alert-<%= type === 'success' ? 'success' : 'danger' %> alert-dismissible"
-             role="<%= type === 'success' ? 'status' : 'alert' %>">
+             role="<%= type === 'success' ? 'status' : 'alert' %>"<% if (inForm && type === 'error') { %> tabindex="-1"<% } %>>
           <%= message %>
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss message"></button>
         </div>
       <% } %>
     <% } %>
   </div>
-  <script src="/js/flash.js" async></script>
+  <% if (!inForm) { %><script src="/js/flash.js" defer></script><% } %>
 <% } %>

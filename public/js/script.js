@@ -48,11 +48,53 @@ if (serviceOption) {
   serviceOption.addEventListener("change", syncRequestFields);
 }
 
+document.querySelectorAll(".login-dial-code").forEach((prefix) => {
+  const contact = prefix.parentElement.querySelector('input[name="contact"], input[name="phone"]');
+  const syncPrefix = () => {
+    // The server defaults to India. Keep the typed value intact for email and international numbers.
+    const digits = contact.value.trim().replace(/[ ().-]/g, "");
+    const local = /^0?\d{1,10}$/.test(digits) && !digits.startsWith("00");
+    prefix.hidden = !local && !(contact.name === "phone" && !digits);
+  };
+  contact.addEventListener("input", syncPrefix);
+  contact.addEventListener("change", syncPrefix);
+  window.addEventListener("pageshow", syncPrefix);
+  syncPrefix();
+});
+
+function authFieldError(field) {
+  const value = field.value.trim();
+  if (field.required && !value) return "This field is required.";
+  if (field.name === "email" || (field.name === "contact" && value.includes("@"))) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email address.";
+  } else if (value && (field.name === "phone" || field.name === "contact")) {
+    const number = value.replace(/[ ().-]/g, "");
+    if (!/^(?:(?:0|91)?[1-9]\d{9}|(?:\+|00)[1-9]\d{6,14})$/.test(number)) {
+      return "Enter a valid phone number with its country code.";
+    }
+  } else if (field.name === "password" && field.minLength > 0 && Array.from(field.value).length < field.minLength) {
+    return "Use a password of 15 to 128 characters.";
+  } else if (field.name === "confirmPassword" && field.value !== field.form.elements.password.value) {
+    return "Enter the same password in both fields.";
+  }
+  return "";
+}
+
 document.querySelectorAll(".needs-validation").forEach((form) => {
   form.noValidate = true;
+  const auth = form.hasAttribute("data-auth-form");
+  let submitted = false;
   const fields = form.querySelectorAll("input:not([type=hidden]), textarea");
 
   const validateField = (field) => {
+    if (auth) {
+      field.setCustomValidity(authFieldError(field));
+      const invalid = submitted && !field.validity.valid;
+      field.classList.toggle("is-invalid", invalid);
+      if (invalid) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+      return;
+    }
     const value = field.value.trim();
     field.setCustomValidity("");
     if (field.required && !value && field.value) {
@@ -63,9 +105,14 @@ document.querySelectorAll(".needs-validation").forEach((form) => {
   };
 
   fields.forEach((field) => field.addEventListener("input", () => validateField(field)));
+  if (auth) form.addEventListener("change", event => validateField(event.target));
+  if (form.elements.confirmPassword) {
+    form.elements.password.addEventListener("input", () => validateField(form.elements.confirmPassword));
+  }
   form.addEventListener("submit", (event) => {
+    submitted = true;
     fields.forEach(validateField);
-    form.classList.add("was-validated");
+    if (!auth) form.classList.add("was-validated");
     if (!form.checkValidity()) {
       event.preventDefault();
       form.querySelector(":invalid")?.focus();

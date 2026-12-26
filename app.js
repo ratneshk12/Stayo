@@ -59,7 +59,7 @@ app.use(async (req, res, next) => {
     await ensureDatabase();
   } catch (error) {
     console.error("Database unavailable:", mongoUri ? error.name : "MONGODB_URI missing");
-    return res.status(503).send("Service temporarily unavailable. Please try again later.");
+    return next(new ExpressError(503, "Stayo is temporarily unavailable. Please try again in a moment."));
   }
   next();
 });
@@ -75,7 +75,7 @@ app.locals.services = services;
 const providers = require("./config/authProviders");
 app.locals.authProviders = {
   get google() { return Boolean(providers.google); },
-  get sendCode() { return Boolean(providers.sendCode); },
+  get passwordReset() { return Boolean(providers.sendResetLink); },
 };
 app.get("/", showListings);
 app.use("/listings/services", serviceRoutes);
@@ -87,6 +87,7 @@ app.use("/messages", require("./routes/messages"));
 app.get("/about", (req, res) => {
   res.render("pages/about");
 });
+app.get("/privacy", (req, res) => res.render("pages/privacy"));
 
 app.use(require("./routes/users"));
 app.use("/account/photo", require("./routes/avatar"));
@@ -113,17 +114,27 @@ app.use((err, req, res, next) => {
     ({ statusCode, message } = err);
   } else if (err instanceof mongoose.Error.ValidationError) {
     statusCode = 400;
-    message = Object.values(err.errors).map((error) => error.message).join(" ");
+    message = Object.values(err.errors).map(issue => issue.message).join(" ");
   } else if (err.status >= 400 && err.status < 500) {
     statusCode = err.status;
-    message = err.type === "entity.too.large" && req.is("multipart/form-data")
-      ? "Photos must be 5 MB or smaller."
-      : "The request could not be processed.";
+    if (err.type === "entity.parse.failed" && req.is("application/json")) {
+      message = "The request body must contain valid JSON.";
+    } else if (err.type === "entity.too.large") {
+      message = req.is("multipart/form-data") ? "Photos must be 5 MB or smaller." : "The request is too large.";
+    } else {
+      message = "The request could not be processed.";
+    }
   } else {
-    console.error(err);
+    console.error("Request failed:", req.method, req.route?.path, err.name);
   }
 
-  res.status(statusCode).render("error", { statusCode, message });
+  res.status(statusCode).set("Cache-Control", "private, no-store");
+  if (req.is("application/json") || req.accepts(["html", "json"]) === "json") {
+    return res.json({ error: message });
+  }
+  const retryPath = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(req.path)
+    ? req.path : null;
+  res.render("error", { statusCode, message, retryPath });
 });
 
 if (require.main === module) {

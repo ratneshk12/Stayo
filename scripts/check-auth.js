@@ -1,5 +1,5 @@
 require("../config/database");
-const { google, verifyMail } = require("../config/authProviders");
+const { google, verifyMail, sendResetLink } = require("../config/authProviders");
 
 async function checkAuth() {
   if (google) {
@@ -11,7 +11,12 @@ async function checkAuth() {
     process.exitCode = 1;
   }
   if (!verifyMail) {
-    console.log("Email OTP needs SMTP_HOST, SMTP_USER and SMTP_PASS. Set SMTP_FROM for other providers than Gmail.");
+    console.log("Password reset emails need SMTP_HOST, SMTP_USER and SMTP_PASS. Set SMTP_FROM for other providers than Gmail.");
+    process.exitCode = 1;
+    return;
+  }
+  if (!sendResetLink) {
+    console.log("Set APP_URL to the HTTPS address of your Stayo site for password reset links.");
     process.exitCode = 1;
     return;
   }

@@ -1,4 +1,4 @@
-# <img src="public/images/stayo.svg" alt="" width="31" height="31"> Stayo
+# <img src="public/images/stayo-icon.svg" alt="" width="31" height="31"> Stayo
 
 Stayo is a vacation rental app where guests can explore homes, share local experiences and request services for a stay. For example, a guest can open a cottage listing, request an airport pickup and return to the same page to check the request.
 
@@ -32,15 +32,16 @@ Open [localhost:3000](http://localhost:3000/). Choose **Become a host** to publi
 
 1. Open [Sign up](http://localhost:3000/signup). Enter your email and choose a password of 15–128 characters. Optionally add a phone number for password login. Indian numbers work with or without +91. Include the country code for other countries. Phone numbers are checked for format only. Signup signs you in automatically.
 2. Publish a listing. Use the account menu to log out. Guests can still see the listing. A different account can review it, but only your account can edit or delete it.
-3. [Log in](http://localhost:3000/login) with your registered phone number or email and password. Select **Remember me** for a seven-day cookie. Otherwise the app uses a browser-session cookie. A protected page such as **Become a host** opens again after you sign in.
+3. [Log in](http://localhost:3000/login) with your registered phone number or email and password. Both use the same field. Stayo displays +91 for local numbers. Include the country code for other countries. Select **Remember me** for a seven-day cookie. Otherwise the app uses a browser-session cookie. A protected page such as **Become a host** opens again after you sign in.
+4. Choose [Forgot password?](http://localhost:3000/forgot-password) to receive a single-use link by email. Open it within 15 minutes and enter your new password twice. A successful reset ends previous sessions. Log in again with your new password.
 
 For a local test account, run `npm run demo-user` in a second terminal. Each run creates a regular user in the configured local database and prints a new email and password once. The command is disabled in production. There is no public demo account endpoint.
 
 Listings and reviews created before accounts were introduced remain visible. Records without an owner or author cannot be claimed, edited or deleted through the account controls.
 
-### Enable Google and email OTP
+### Enable Google sign-in and password reset emails
 
-Both options appear on login, signup and the account popup. Each button becomes available after its credentials are configured. Add these settings to the existing local `.env` file, keeping the database settings. Restart the server after editing.
+Google sign-in and password recovery can be configured independently. On Windows, use `npm run setup-auth` or add these settings to the existing local `.env` file, keeping the database settings. Restart the server after editing.
 
 ```dotenv
 GOOGLE_CLIENT_ID=
@@ -56,9 +57,9 @@ SMTP_FROM=
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a Web application client. Register the exact callback URL above as an authorized redirect URI. Add your testing account to the audience if needed. Use the same hostname throughout login. Production requires the application's HTTPS callback URL. See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
 2. For Gmail, set `SMTP_USER` to the sender address and `SMTP_PASS` to a dedicated [App Password](https://support.google.com/accounts/answer/185833). Leave `SMTP_FROM` empty to use the same address. Other providers need their own SMTP host and approved sender address in `SMTP_FROM`. Use port 587 for STARTTLS or 465 for implicit TLS. See [Nodemailer SMTP](https://nodemailer.com/smtp). Never commit these values.
    Run `npm run check-auth` to inspect the callback and verify SMTP login without sending email. Verify Google sign-in in the browser.
-3. New members can use either method to create an account. Existing members sign in first, then choose **Link Google account** or **Enable email OTP** from the account menu. Use the same email address. OTP lets you sign in without a password.
+3. Set `APP_URL` to the public HTTPS origin of your deployed site for reset emails. By default Stayo uses the Vercel production domain when available or the local server address in development.
 
-The [provider configuration](config/authProviders.js) handles Google and SMTP. The [passwordless routes](routes/passwordless.js) check the Google identity and link accounts. [Email codes](models/signInCode.js) expire in five minutes, allow five guesses and are consumed once. The tests simulate provider responses without sending mail.
+The [provider configuration](config/authProviders.js) handles Google and SMTP. Existing members can sign in and choose **Link Google account** in the account menu. The [Google routes](routes/passwordless.js) require a matching email for linking. [Password recovery](routes/passwordReset.js) is available for password accounts and previously verified email-only accounts. Google-only accounts continue to use Google. Tests simulate mail delivery.
 
 ### Try the sample data
 
@@ -89,7 +90,7 @@ Messages and service requests created while signed in follow your account across
 | Area | Implementation |
 | --- | --- |
 | [User model](models/user.js) | MongoDB stores a unique username and email, a random salt and a derived hash. `passport-local-mongoose` uses [PBKDF2-HMAC-SHA256 with 600,000 iterations](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2). Passwords are never stored as plaintext. |
-| [Authentication](config/passport.js) | Passport's local strategy checks credentials. [Passport sessions](https://www.passportjs.org/concepts/authentication/sessions/) keep the user ID and reload the user on later requests. |
+| [Authentication](config/passport.js) | Passport's local strategy checks credentials. [Passport sessions](https://www.passportjs.org/concepts/authentication/sessions/) store the user ID and session version. Each request checks the version against the current account. |
 | [Account routes](routes/users.js) | GET renders the [signup and login forms](views/users). POST registers or signs in the user. POST `/logout` ends the authenticated session. The [demo script](scripts/demo-user.js) uses the same registration method. |
 | [Authorization](middleware/auth.js) | Login and owner checks protect listing changes. Review deletion also checks the author ID in the database. |
 | [Listings](routes/listing.js) | Express routes validate form input and render EJS pages. A [Mongoose hook](models/listing.js) removes linked reviews and service requests when a listing is deleted. |

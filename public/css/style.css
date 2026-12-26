@@ -61,6 +61,134 @@ body {
   border-color: var(--stayo-red);
 }
 
+.login-dial-code {
+  position: absolute;
+  top: calc(1.25rem + 1px);
+  left: 0.75rem;
+  transform: translateY(-50%);
+  padding-right: 0.6rem;
+  border-right: 1px solid var(--border-light);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.login-dial-code:not([hidden]) + .form-control {
+  padding-left: 3.75rem;
+}
+
+.auth-notices .alert, #modalLoginError {
+  font-size: .875rem;
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 15rem;
+}
+
+.auth-notices .alert:focus-visible, #modalLoginError:focus-visible {
+  outline: 2px solid var(--bs-danger-border-subtle);
+  outline-offset: 2px;
+}
+
+[data-auth-form] :is(input, button), .auth-notices {
+  scroll-margin-top: 15rem;
+  scroll-margin-bottom: 6rem;
+}
+
+.password-control {
+  position: relative;
+  --control-height: calc(2.5rem + 2px);
+}
+
+.password-control .form-control {
+  padding-right: 3rem;
+  background-image: none;
+}
+
+.password-visibility {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  width: 2.75rem;
+  height: var(--control-height);
+  color: var(--text-muted);
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+}
+
+.password-visibility:is(:hover, :focus-visible) { color: var(--text-main); }
+
+.signup-panel {
+  --signup-blue: #087cc0;
+  --signup-field-height: 3.2rem;
+  max-width: 65rem;
+  margin: 1.5rem auto 2.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 5px 24px #1e355309;
+}
+
+.signup-panel::before {
+  content: "";
+  display: block;
+  height: .85rem;
+  background: linear-gradient(100deg, #55b6c9, #2585c5);
+  border-radius: 1rem 1rem 0 0;
+}
+
+.signup-heading { padding: 1.6rem 1rem; border-bottom: 1px solid var(--border-light); }
+.signup-heading p { font-size: .925rem; }
+.signup-body { max-width: 54rem; margin-inline: auto; padding: 1.8rem 2rem; }
+.signup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.45rem 1.7rem; }
+.signup-fields .form-label { font-size: .9rem; font-weight: 600; margin-left: .25rem; }
+.signup-fields .form-control {
+  height: var(--signup-field-height);
+  padding-inline: 1rem;
+  border-radius: .65rem;
+}
+.signup-fields .form-control:not(.is-invalid):not(:focus) { border-color: #c7cddc; }
+.signup-fields .form-control:focus:not(.is-invalid) {
+  border-color: var(--signup-blue);
+  box-shadow: 0 0 0 .2rem #087cc020;
+}
+.signup-fields .password-control { --control-height: var(--signup-field-height); }
+.signup-fields .password-control .form-control { padding-right: 3rem; }
+.signup-fields .login-dial-code { top: calc(var(--signup-field-height) / 2); }
+.signup-fields .login-dial-code:not([hidden]) + .form-control { padding-left: 3.9rem; }
+.signup-fields .form-control::placeholder { opacity: .8; font-size: .925rem; }
+.signup-consent { font-size: .9rem; margin: 1.7rem 0 1.2rem; }
+.signup-consent input { margin: 0 .35rem 0 0; width: 1.25rem; height: 1.25rem; vertical-align: middle; }
+.signup-consent input:checked { background-color: var(--signup-blue); border-color: var(--signup-blue); }
+.signup-consent label { display: inline; vertical-align: middle; }
+.signup-panel a { color: #006faa; font-weight: 600; }
+.signup-button, .signup-options { width: min(100%, 24rem); margin-inline: auto; }
+.signup-button {
+  display: block;
+  padding-block: .8rem;
+  border-radius: .625rem;
+  color: white;
+  font-weight: 700;
+  background: var(--signup-blue);
+}
+.signup-button:is(:hover, :focus-visible, :active) { color: #fff; background: #05639d; }
+[data-bs-theme="dark"] .signup-panel a { color: #85cfff; }
+[data-bs-theme="dark"] .signup-fields .form-control:not(.is-invalid):not(:focus) { border-color: #595966; }
+@media (min-width: 768px) and (max-height: 830px) {
+  .signup-panel { margin-top: 1rem; --signup-field-height: 2.9rem; }
+  .signup-heading { padding-block: 1rem; }
+  .signup-body { padding-block: 1.25rem; }
+  .signup-fields { row-gap: 1.05rem; }
+  .signup-consent { margin-block: 1.3rem 1rem; }
+}
+@media (max-width: 680px) {
+  .signup-panel { margin-block: 1rem; --signup-field-height: 2.9rem; }
+  .signup-heading { padding: 1.25rem .875rem; }
+  .signup-heading p { font-size: .85rem; }
+  .signup-body { padding: 1.25rem 1rem; }
+  .signup-fields { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .signup-consent { font-size: .85rem; margin-top: 1.25rem; }
+}
+
 /* Listing Cards (Index Page) */
 .heart {
   display: inline-grid;

@@ -5,12 +5,14 @@ const User = require("../models/user");
 const passport = new Passport();
 passport.use(new LocalStrategy({ usernameField: "contact" }, User.authenticate()));
 
-// Keep only the database ID in the session, never credentials or a user document.
-passport.serializeUser((user, done) => done(null, user.id));
-passport.deserializeUser(async (id, done) => {
+// A reset increments the version, invalidating outstanding logins on every device.
+passport.serializeUser((user, done) => done(null, { id: user.id, version: user.sessionVersion }));
+passport.deserializeUser(async (identity, done) => {
   try {
-    const user = await User.findById(id).select("username googleName googlePhoto avatarVersion +googleId");
-    done(null, user || false);
+    // Sessions created before password recovery stored just the user ID.
+    const { id, version } = typeof identity === "string" ? { id: identity, version: 0 } : identity;
+    const user = await User.findById(id).select("username firstName lastName googleName googlePhoto avatarVersion sessionVersion +googleId");
+    done(null, user && user.sessionVersion === version ? user : false);
   } catch (error) {
     done(error);
   }

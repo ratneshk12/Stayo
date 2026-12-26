@@ -4,9 +4,12 @@
 <div class="row justify-content-center py-4">
     <div class="col-lg-8 col-md-10">
         <div class="card form-card p-4 p-md-5">
-            <h3 class="fw-bold mb-3">Error <%= statusCode %></h3>
+            <h1 class="h4 fw-bold mb-3"><%= retryPath ? "We couldn’t complete your request" : "Error " + statusCode %></h1>
             <div class="alert alert-danger" role="alert"><%= message %></div>
-            <div><a href="/listings" class="btn btn-danger">Back to listings</a></div>
+            <div>
+              <% if (retryPath) { %><a href="<%= retryPath %>" class="btn btn-danger">Try again</a>
+              <% } else { %><a href="/listings" class="btn btn-danger">Back to listings</a><% } %>
+            </div>
         </div>
     </div>
 </div>

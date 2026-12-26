@@ -11,7 +11,8 @@
           <p class="text-muted small mb-0">Log in to manage your listings and trips</p>
         </div>
 
-        <%- include("./_login-form", { idPrefix: "" }) %>
+        <%- include("../includes/flash", { inline: true }) %>
+        <%- include("./_login-form", { idPrefix: "", loginForm: typeof authForm !== "undefined" && authForm }) %>
       </div>
     </div>
   </div>
